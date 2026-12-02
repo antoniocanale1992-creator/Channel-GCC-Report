@@ -16,25 +16,38 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.44.4'
           channel: 'stable'
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Verify analysis and tests
-        run: |
-          flutter analyze
-          flutter test
+      - name: Run static analysis
+        run: flutter analyze
+
+      - name: Run unit and widget tests
+        run: flutter test
 
       - name: Build Web Release
         run: flutter build web --release
 
+      - name: Check Firebase CI Secret
+        id: check_secret
+        env:
+          FB_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CHANNEL_GCC_REPORT }}
+        run: |
+          if [ -n "$FB_SA" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Deploy to Firebase Hosting
+        if: steps.check_secret.outputs.enabled == 'true'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: '${{ secrets.GITHUB_TOKEN }}'
           firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_CHANNEL_GCC_REPORT }}'
           channelId: live
           projectId: channel-gcc-report
-        continue-on-error: true
