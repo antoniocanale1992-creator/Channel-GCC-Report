@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../models/deck_model.dart';
 import '../models/match_round.dart';
 import '../models/tournament_report.dart';
 import '../services/auth_service.dart';
 import '../services/storage_service.dart';
+import '../services/sync_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/account_modal.dart';
+import '../widgets/deck_icons_avatar.dart';
 import '../widgets/export_data_dialog.dart';
 import '../widgets/pokemon_tcg_badge.dart';
 import '../widgets/privacy_policy_dialog.dart';
@@ -24,6 +27,7 @@ class TournamentHistoryScreen extends StatefulWidget {
 
 class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
   List<TournamentReport> _reports = [];
+  List<DeckModel> _decks = [];
   int _decksCount = 0;
   int _locationsCount = 0;
   bool _isLoading = true;
@@ -32,22 +36,52 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
   void initState() {
     super.initState();
     AuthService.instance.init();
+    SyncService.instance.dataVersionNotifier.addListener(_onDataChanged);
     _loadReports();
   }
 
-  Future<void> _loadReports() async {
-    setState(() => _isLoading = true);
+  @override
+  void dispose() {
+    SyncService.instance.dataVersionNotifier.removeListener(_onDataChanged);
+    super.dispose();
+  }
+
+  void _onDataChanged() {
+    if (mounted) {
+      _loadReports(showSpinner: false);
+    }
+  }
+
+  Future<void> _loadReports({bool showSpinner = true}) async {
+    if (showSpinner && mounted) {
+      setState(() => _isLoading = true);
+    }
     final reports = await StorageService.instance.getReports();
     final decks = await StorageService.instance.getDecks();
     final locations = await StorageService.instance.getLocations();
     if (mounted) {
       setState(() {
         _reports = reports;
+        _decks = decks;
         _decksCount = decks.length;
         _locationsCount = locations.length;
         _isLoading = false;
       });
     }
+  }
+
+  List<String> _resolveDeckIconsForReport(TournamentReport report) {
+    if (report.deckIconUrls.isNotEmpty) {
+      return report.deckIconUrls;
+    }
+    final targetName = report.deckUsed.trim().toLowerCase();
+    if (targetName.isEmpty) return const [];
+    for (final d in _decks) {
+      if (d.name.trim().toLowerCase() == targetName && d.iconUrls.isNotEmpty) {
+        return d.iconUrls;
+      }
+    }
+    return const [];
   }
 
   Future<void> _openDeckManager() async {
@@ -774,12 +808,17 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
 
     final locationText = report.location.isNotEmpty ? ' @ ${report.location}' : '';
     final placementText = report.relativePlacementDisplay.isNotEmpty ? ' • Pos: ${report.relativePlacementDisplay}' : '';
+    final deckIcons = _resolveDeckIconsForReport(report);
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: const PokemonTcgBadge(size: 42),
+        leading: DeckIconsAvatar(
+          iconUrls: deckIcons,
+          size: 42,
+          borderColor: AppTheme.darkCard,
+        ),
         title: Text(
           report.deckUsed.isNotEmpty ? report.deckUsed : 'Mazzo non specificato',
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),

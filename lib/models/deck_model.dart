@@ -3,6 +3,7 @@ class DeckModel {
   final String id;
   final String name; // Titolo del mazzo (es. "Slowking SCR / Mega Kangaskhan ex")
   final String decklist; // Lista completa in formato standard Pokémon TCG / Limitless
+  final List<String> iconUrls; // Fino a 2 URL di carte/miniature (es. TCGdex)
   final DateTime createdAt;
   final DateTime? updatedAt;
 
@@ -10,9 +11,11 @@ class DeckModel {
     required this.id,
     required this.name,
     required this.decklist,
+    List<String> iconUrls = const [],
     DateTime? createdAt,
     this.updatedAt,
-  }) : createdAt = createdAt ?? DateTime.now();
+  })  : iconUrls = iconUrls.where((u) => u.trim().isNotEmpty).take(2).toList(),
+        createdAt = createdAt ?? DateTime.now();
 
   /// Calcola il numero totale approssimativo di carte sommando le quantità indicate (es. "4 Slowpoke SCR" -> 4)
   int get totalCardsCount {
@@ -45,6 +48,7 @@ class DeckModel {
     String? id,
     String? name,
     String? decklist,
+    List<String>? iconUrls,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -52,6 +56,7 @@ class DeckModel {
       id: id ?? this.id,
       name: name ?? this.name,
       decklist: decklist ?? this.decklist,
+      iconUrls: iconUrls ?? this.iconUrls,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -62,16 +67,26 @@ class DeckModel {
       'id': id,
       'name': name,
       'decklist': decklist,
+      'iconUrls': iconUrls,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
     };
   }
 
   factory DeckModel.fromJson(Map<String, dynamic> json) {
+    final rawIcons = json['iconUrls'] as List<dynamic>?;
+    final parsedIcons = rawIcons
+            ?.map((e) => e?.toString().trim() ?? '')
+            .where((e) => e.isNotEmpty)
+            .take(2)
+            .toList() ??
+        const <String>[];
+
     return DeckModel(
       id: json['id'] as String,
       name: json['name'] as String,
       decklist: (json['decklist'] as String?) ?? '',
+      iconUrls: parsedIcons,
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)
           : DateTime.now(),

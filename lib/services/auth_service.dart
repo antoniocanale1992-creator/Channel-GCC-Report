@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_profile.dart';
 import 'storage_service.dart';
+import 'sync_service.dart';
 
 /// Servizio di Autenticazione (Google, Apple, Email, Ospite) con supporto Firebase Auth & Cloud Firestore
 class AuthService {
@@ -30,6 +32,43 @@ class AuthService {
 
   /// Restituisce l'UID ufficiale di Firebase Auth o l'ID locale del profilo
   String? get currentUid => _auth?.currentUser?.uid ?? currentUser?.id;
+
+  /// Stream di stato Firebase Auth per l'AuthGate
+  Stream<User?>? get authStateChanges {
+    try {
+      return _auth?.authStateChanges();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Sincronizza il profilo locale con l'utente Firebase autenticato
+  Future<UserProfile?> syncFromFirebaseUser(User? fbUser) async {
+    if (fbUser == null) {
+      return null;
+    }
+
+    final existing = currentUser;
+    if (existing != null && existing.id == fbUser.uid && !existing.isAnonymous) {
+      return existing;
+    }
+
+    final profile = UserProfile(
+      id: fbUser.uid,
+      displayName: fbUser.displayName?.isNotEmpty == true
+          ? fbUser.displayName!
+          : (fbUser.email?.split('@').first ?? 'Allenatore'),
+      email: fbUser.email ?? '',
+      photoUrl: fbUser.photoURL,
+      provider: fbUser.isAnonymous ? 'guest' : 'google',
+      createdAt: existing?.createdAt ?? DateTime.now(),
+      lastSyncAt: DateTime.now(),
+      isAnonymous: fbUser.isAnonymous,
+    );
+
+    await _persistUser(profile);
+    return profile;
+  }
 
   /// Inizializza il servizio leggendo la sessione salvata
   Future<UserProfile?> init() async {
@@ -275,6 +314,7 @@ class AuthService {
 
   /// Disconnetti account
   Future<void> logout() async {
+    SyncService.instance.stopRealtimeSync();
     try {
       await _auth?.signOut();
     } catch (_) {}
@@ -297,6 +337,23 @@ class AuthService {
   /// Elimina account e tutti i dati locali e cloud
   Future<bool> deleteAccountAndData() async {
     try {
+      final uid = currentUid;
+      SyncService.instance.stopRealtimeSync();
+
+      // Elimina anche i documenti remoti su Firestore prima di rimuovere l'account Firebase Auth
+      if (uid != null && uid.isNotEmpty) {
+        try {
+          final userDoc = FirebaseFirestore.instance.collection('users').doc(uid);
+          for (final sub in ['tornei', 'mazzi', 'locations']) {
+            final snap = await userDoc.collection(sub).get().timeout(const Duration(seconds: 5));
+            for (final doc in snap.docs) {
+              await doc.reference.delete();
+            }
+          }
+          await userDoc.delete();
+        } catch (_) {}
+      }
+
       try {
         await _auth?.currentUser?.delete();
       } catch (_) {}

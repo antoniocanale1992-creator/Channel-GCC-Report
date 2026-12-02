@@ -319,30 +319,13 @@ class _AccountModalState extends State<AccountModal> {
     }
   }
 
-  Future<void> _handleSyncNow() async {
-    setState(() => _isProcessing = true);
-    final success = await SyncService.instance.syncNow();
-    if (mounted) {
-      setState(() => _isProcessing = false);
-      final msg = SyncService.instance.lastSyncMessage.isNotEmpty
-          ? SyncService.instance.lastSyncMessage
-          : (success ? 'Sincronizzazione cloud completata!' : 'Errore durante la sincronizzazione.');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(msg),
-          backgroundColor: success ? AppTheme.winGreen : AppTheme.lossRed,
-        ),
-      );
-    }
-  }
-
   Future<void> _handleLogout() async {
     await AuthService.instance.logout();
     if (mounted) {
       widget.onStateChanged();
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Disconnessione effettuata. Modalità locale attiva.')),
+        const SnackBar(content: Text('Disconnessione effettuata.')),
       );
     }
   }
@@ -589,41 +572,61 @@ class _AccountModalState extends State<AccountModal> {
         ),
         const SizedBox(height: 14),
 
-        // Box Stato Sincronizzazione Cloud
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppTheme.darkCard,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppTheme.darkBorder),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.cloud_done_rounded, color: AppTheme.winGreenLight, size: 22),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Sincronizzazione Cloud Attiva', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                    Text('Ultimo sync: $lastSyncStr', style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
-                  ],
+        // Box Stato Sincronizzazione Cloud Automatica
+        ValueListenableBuilder<SyncStatus>(
+          valueListenable: SyncService.instance.statusNotifier,
+          builder: (context, syncStatus, _) {
+            final isSyncing = syncStatus == SyncStatus.syncing;
+            final isError = syncStatus == SyncStatus.error;
+            return Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppTheme.darkCard,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isError
+                      ? AppTheme.lossRedLight.withValues(alpha: 0.5)
+                      : AppTheme.winGreenLight.withValues(alpha: 0.4),
                 ),
               ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.ultraBallGold,
-                  foregroundColor: const Color(0xFF0F172A),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  visualDensity: VisualDensity.compact,
-                ),
-                onPressed: _isProcessing ? null : _handleSyncNow,
-                child: _isProcessing
-                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Sync Ora', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              child: Row(
+                children: [
+                  isSyncing
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppTheme.ultraBallGold,
+                          ),
+                        )
+                      : Icon(
+                          isError ? Icons.cloud_off_rounded : Icons.cloud_done_rounded,
+                          color: isError ? AppTheme.lossRedLight : AppTheme.winGreenLight,
+                          size: 22,
+                        ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isSyncing
+                              ? 'Sincronizzazione in corso...'
+                              : 'Sync Automatico Real-Time Attivo',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        ),
+                        Text(
+                          'Persistenza offline abilitata • Ultimo aggiornamento: $lastSyncStr',
+                          style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
         const SizedBox(height: 18),
 

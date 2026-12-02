@@ -9,6 +9,7 @@ class TournamentReport {
   final String eventType;
   final String location;
   final String deckUsed;
+  final List<String> deckIconUrls;
   final int roundsCount;
   final List<MatchRound> rounds;
   final bool isScoreManual;
@@ -26,6 +27,7 @@ class TournamentReport {
     required this.eventType,
     this.location = '',
     required this.deckUsed,
+    List<String> deckIconUrls = const [],
     required this.roundsCount,
     required this.rounds,
     this.isScoreManual = false,
@@ -36,7 +38,8 @@ class TournamentReport {
     this.whatWorked = '',
     this.toImprove = '',
     DateTime? createdAt,
-  }) : createdAt = createdAt ?? DateTime.now();
+  })  : deckIconUrls = deckIconUrls.where((u) => u.trim().isNotEmpty).take(2).toList(),
+        createdAt = createdAt ?? DateTime.now();
 
   int get winsCount =>
       rounds.where((r) => r.outcome == MatchOutcome.win).length;
@@ -164,6 +167,7 @@ class TournamentReport {
       'eventType': eventType,
       'location': location,
       'deckUsed': deckUsed,
+      'deckIconUrls': deckIconUrls,
       'roundsCount': roundsCount,
       'rounds': rounds.map((r) => r.toJson()).toList(),
       'isScoreManual': isScoreManual,
@@ -178,6 +182,14 @@ class TournamentReport {
   }
 
   factory TournamentReport.fromJson(Map<String, dynamic> json) {
+    final rawIcons = json['deckIconUrls'] as List<dynamic>?;
+    final parsedIcons = rawIcons
+            ?.map((e) => e?.toString().trim() ?? '')
+            .where((e) => e.isNotEmpty)
+            .take(2)
+            .toList() ??
+        const <String>[];
+
     return TournamentReport(
       id: json['id'] as String? ?? DateTime.now().millisecondsSinceEpoch.toString(),
       eventDate: json['eventDate'] != null
@@ -186,6 +198,7 @@ class TournamentReport {
       eventType: json['eventType'] as String? ?? 'Local',
       location: json['location'] as String? ?? '',
       deckUsed: json['deckUsed'] as String? ?? '',
+      deckIconUrls: parsedIcons,
       roundsCount: json['roundsCount'] as int? ?? 3,
       rounds: (json['rounds'] as List<dynamic>?)
               ?.map((item) => MatchRound.fromJson(item as Map<String, dynamic>))
@@ -210,6 +223,7 @@ class TournamentReport {
     String? eventType,
     String? location,
     String? deckUsed,
+    List<String>? deckIconUrls,
     int? roundsCount,
     List<MatchRound>? rounds,
     bool? isScoreManual,
@@ -227,6 +241,7 @@ class TournamentReport {
       eventType: eventType ?? this.eventType,
       location: location ?? this.location,
       deckUsed: deckUsed ?? this.deckUsed,
+      deckIconUrls: deckIconUrls ?? this.deckIconUrls,
       roundsCount: roundsCount ?? this.roundsCount,
       rounds: rounds ?? this.rounds,
       isScoreManual: isScoreManual ?? this.isScoreManual,

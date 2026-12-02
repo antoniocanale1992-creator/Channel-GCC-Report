@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pokemon_gcc_tracker/models/deck_model.dart';
 import 'package:pokemon_gcc_tracker/models/location_model.dart';
 import 'package:pokemon_gcc_tracker/services/storage_service.dart';
+import 'package:pokemon_gcc_tracker/services/tcgdex_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -59,6 +60,11 @@ Energy: 10
         id: 'deck_json_test',
         name: 'Charizard ex / Pidgeot ex',
         decklist: '4 Charmander MEW 4\n3 Charizard ex OBF 125',
+        iconUrls: const [
+          'https://assets.tcgdex.net/en/sv/sv03/125/high.webp',
+          'https://assets.tcgdex.net/en/sv/sv03/164/high.webp',
+          'https://ignored-third-url.webp',
+        ],
       );
 
       final json = original.toJson();
@@ -68,6 +74,34 @@ Energy: 10
       expect(restored.name, original.name);
       expect(restored.decklist, original.decklist);
       expect(restored.totalCardsCount, 7);
+      expect(restored.iconUrls.length, 2);
+      expect(restored.iconUrls.first, 'https://assets.tcgdex.net/en/sv/sv03/125/high.webp');
+    });
+
+    test('Estrazione automatica carte chiave da lista Limitless / PTCGL', () {
+      const limitlessList = '''
+Pokémon: 4
+4 Dragapult ex TWM 130
+
+Trainer: 4
+4 Crushing Hammer SVI 168
+
+Energy: 4
+4 Fire Energy SVE 2
+''';
+      final keys = TcgdexService.instance.extractKeyCardNames(limitlessList);
+      expect(keys, equals(['Dragapult ex', 'Crushing Hammer']));
+
+      const multiPokemonList = '''
+4 Dreepy TWM 128
+4 Dragapult ex TWM 130
+2 Pidgeot ex OBF 164
+4 Ultra Ball SVI 196
+''';
+      final keys2 = TcgdexService.instance.extractKeyCardNames(multiPokemonList);
+      expect(keys2.first, equals('Dragapult ex'));
+      expect(keys2.length, equals(2));
+      expect(keys2[1], anyOf(equals('Dreepy'), equals('Pidgeot ex'), equals('Ultra Ball')));
     });
 
     test('Salvataggio, recupero ed eliminazione mazzi in StorageService', () async {

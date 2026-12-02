@@ -8,6 +8,16 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  testWidgets('Verifica che AuthGate mostri la schermata di login Google se non autenticato',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const PokemonGccTrackerApp());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Channel GCC Report'), findsOneWidget);
+    expect(find.text('Accedi con Google'), findsOneWidget);
+  });
+
   testWidgets('Verifica renderizzazione completa di tutte le sezioni del report torneo',
       (WidgetTester tester) async {
     // Imposta una dimensione tipica di smartphone moderno
@@ -15,8 +25,8 @@ void main() {
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    // Carica l'applicazione
-    await tester.pumpWidget(const PokemonGccTrackerApp());
+    // Carica l'applicazione simulando utente autenticato per testare le schermate interne
+    await tester.pumpWidget(const PokemonGccTrackerApp(bypassAuthForTest: true));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 

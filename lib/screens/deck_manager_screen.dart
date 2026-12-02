@@ -1,14 +1,18 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../models/deck_model.dart';
 import '../services/storage_service.dart';
+import '../services/sync_service.dart';
+import '../services/tcgdex_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/deck_emblem_badge.dart';
+import '../widgets/card_icon_picker_dialog.dart';
+import '../widgets/deck_icons_avatar.dart';
 import '../widgets/tcg_playmat_background.dart';
 
 /// Schermata per la gestione e consultazione dei propri mazzi Pokémon GCC
-/// Include copia rapida della decklist per l'esportazione verso app esterne (PTCG Live, Limitless, ecc.)
+/// Include rilevamento automatico miniature da liste Limitless/PTCGL, ricerca TCGdex e sync real-time.
 class DeckManagerScreen extends StatefulWidget {
   const DeckManagerScreen({super.key});
 
@@ -23,11 +27,26 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
   @override
   void initState() {
     super.initState();
+    SyncService.instance.dataVersionNotifier.addListener(_onDataChanged);
     _loadDecks();
   }
 
-  Future<void> _loadDecks() async {
-    setState(() => _isLoading = true);
+  @override
+  void dispose() {
+    SyncService.instance.dataVersionNotifier.removeListener(_onDataChanged);
+    super.dispose();
+  }
+
+  void _onDataChanged() {
+    if (mounted) {
+      _loadDecks(showSpinner: false);
+    }
+  }
+
+  Future<void> _loadDecks({bool showSpinner = true}) async {
+    if (showSpinner && mounted) {
+      setState(() => _isLoading = true);
+    }
     final list = await StorageService.instance.getDecks();
     if (mounted) {
       setState(() {
@@ -108,6 +127,14 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
     final listController = TextEditingController(text: existing?.decklist ?? '');
     final formKey = GlobalKey<FormState>();
 
+    final List<String?> slotUrls = [
+      existing != null && existing.iconUrls.isNotEmpty ? existing.iconUrls[0] : null,
+      existing != null && existing.iconUrls.length > 1 ? existing.iconUrls[1] : null,
+    ];
+    bool isDetectingIcons = false;
+    Timer? autoDetectTimer;
+    String lastDetectedText = existing?.decklist.trim() ?? '';
+
     await showModalBottomSheet(
       context: context,
       useSafeArea: true,
@@ -118,143 +145,410 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
         side: BorderSide(color: AppTheme.darkBorder, width: 1.2),
       ),
       builder: (ctx) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 16,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + MediaQuery.of(ctx).padding.bottom + 20,
-          ),
-          child: Form(
-            key: formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 44,
-                      height: 5,
-                      margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(
-                        color: AppTheme.darkBorder,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  Row(
+        return StatefulBuilder(
+          builder: (modalContext, setModalState) {
+            Future<void> runAutoDetect({bool overwriteExisting = false}) async {
+              final rawList = listController.text.trim();
+              if (rawList.isEmpty) return;
+              if (!overwriteExisting && slotUrls[0] != null && slotUrls[1] != null) {
+                return;
+              }
+
+              setModalState(() => isDetectingIcons = true);
+              final detected = await TcgdexService.instance.autoDetectDeckIcons(rawList);
+              if (!modalContext.mounted) return;
+
+              setModalState(() {
+                isDetectingIcons = false;
+                if (overwriteExisting) {
+                  slotUrls[0] = detected.isNotEmpty ? detected[0] : null;
+                  slotUrls[1] = detected.length > 1 ? detected[1] : null;
+                } else {
+                  if (slotUrls[0] == null && detected.isNotEmpty) {
+                    slotUrls[0] = detected[0];
+                  }
+                  if (slotUrls[1] == null && detected.length > 1) {
+                    slotUrls[1] = detected[1];
+                  } else if (slotUrls[1] == null &&
+                      slotUrls[0] != null &&
+                      detected.isNotEmpty &&
+                      detected[0] != slotUrls[0]) {
+                    slotUrls[1] = detected[0];
+                  }
+                }
+              });
+            }
+
+            Future<void> pickIconForSlot(int slotIndex) async {
+              String? suggested;
+              if (slotUrls[slotIndex] == null) {
+                final extracted = TcgdexService.instance.extractKeyCardNames(listController.text);
+                if (slotIndex < extracted.length) {
+                  suggested = extracted[slotIndex];
+                } else if (titleController.text.trim().isNotEmpty && slotIndex == 0) {
+                  suggested = titleController.text.trim().split('/').first.trim();
+                }
+              }
+
+              final chosenUrl = await CardIconPickerDialog.show(
+                modalContext,
+                slotIndex: slotIndex,
+                initialQuery: suggested,
+              );
+              if (chosenUrl != null && modalContext.mounted) {
+                setModalState(() {
+                  slotUrls[slotIndex] = chosenUrl;
+                });
+              }
+            }
+
+            final activeIcons = slotUrls.whereType<String>().where((u) => u.isNotEmpty).toList();
+
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 16,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + MediaQuery.of(ctx).padding.bottom + 20,
+              ),
+              child: Form(
+                key: formKey,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Icon(Icons.style_rounded, color: AppTheme.ultraBallGold, size: 22),
-                      const SizedBox(width: 8),
-                      Text(
-                        existing != null ? 'Modifica Mazzo' : 'Nuovo Mazzo',
+                      Center(
+                        child: Container(
+                          width: 44,
+                          height: 5,
+                          margin: const EdgeInsets.only(bottom: 16),
+                          decoration: BoxDecoration(
+                            color: AppTheme.darkBorder,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          DeckIconsAvatar(
+                            iconUrls: activeIcons,
+                            size: 38,
+                            borderColor: AppTheme.darkSurface,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              existing != null ? 'Modifica Mazzo' : 'Nuovo Mazzo',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Titolo mazzo
+                      TextFormField(
+                        controller: titleController,
+                        decoration: const InputDecoration(
+                          labelText: 'Titolo Mazzo *',
+                          hintText: 'Es. Dragapult ex / Dusknoir',
+                        ),
+                        validator: (val) {
+                          if (val == null || val.trim().isEmpty) {
+                            return 'Inserisci un titolo per il mazzo';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Sezione 2 Slot Miniature (Auto-detect + Ricerca Manuale TCGdex)
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.inputFill,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppTheme.darkBorder),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.auto_awesome, size: 16, color: AppTheme.ultraBallGold),
+                                const SizedBox(width: 6),
+                                const Expanded(
+                                  child: Text(
+                                    'Miniature Mazzo (max 2)',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                if (isDetectingIcons)
+                                  const Row(
+                                    children: [
+                                      SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: AppTheme.ultraBallGold,
+                                        ),
+                                      ),
+                                      SizedBox(width: 6),
+                                      Text(
+                                        'Rilevo...',
+                                        style: TextStyle(fontSize: 11, color: AppTheme.ultraBallGold),
+                                      ),
+                                    ],
+                                  )
+                                else
+                                  TextButton.icon(
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    onPressed: () => runAutoDetect(overwriteExisting: true),
+                                    icon: const Icon(Icons.refresh_rounded, size: 14, color: AppTheme.ultraBallGold),
+                                    label: const Text(
+                                      'Rileva da lista',
+                                      style: TextStyle(fontSize: 11, color: AppTheme.ultraBallGold),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Tocca uno slot per cercare manualmente Pokémon o Strumenti su TCGdex.',
+                              style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _buildIconSlotTile(
+                                    label: 'Slot 1 • Pokémon',
+                                    imageUrl: slotUrls[0],
+                                    onTap: () => pickIconForSlot(0),
+                                    onClear: slotUrls[0] != null
+                                        ? () => setModalState(() => slotUrls[0] = null)
+                                        : null,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _buildIconSlotTile(
+                                    label: 'Slot 2 • Chiave',
+                                    imageUrl: slotUrls[1],
+                                    onTap: () => pickIconForSlot(1),
+                                    onClear: slotUrls[1] != null
+                                        ? () => setModalState(() => slotUrls[1] = null)
+                                        : null,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Header campo Lista con bottone incolla
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Lista Mazzo (Formato PTCG / Limitless)',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.textSecondary,
+                            ),
+                          ),
+                          TextButton.icon(
+                            icon: const Icon(Icons.content_paste, size: 16),
+                            label: const Text('Incolla', style: TextStyle(fontSize: 12)),
+                            onPressed: () async {
+                              final data = await Clipboard.getData(Clipboard.kTextPlain);
+                              if (data?.text != null && data!.text!.isNotEmpty) {
+                                listController.text = data.text!;
+                                lastDetectedText = data.text!.trim();
+                                await runAutoDetect(overwriteExisting: slotUrls[0] == null && slotUrls[1] == null);
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+
+                      // Campo testo decklist con rilevamento automatico su incolla
+                      TextFormField(
+                        controller: listController,
+                        maxLines: 8,
+                        minLines: 4,
                         style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+                          fontFamily: 'monospace',
+                          fontSize: 12,
                           color: AppTheme.textPrimary,
+                          height: 1.4,
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Titolo mazzo
-                  TextFormField(
-                    controller: titleController,
-                    decoration: const InputDecoration(
-                      labelText: 'Titolo Mazzo *',
-                      hintText: 'Es. Slowking SCR / Mega Kangaskhan ex',
-                    ),
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return 'Inserisci un titolo per il mazzo';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Header campo Lista con bottone incolla
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Lista Mazzo (Formato PTCG / Limitless)',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.textSecondary,
+                        decoration: const InputDecoration(
+                          hintText:
+                              'Pokémon: 22\n4 Dragapult ex TWM 130\n4 Dreepy TWM 128\n\nTrainer: 28\n4 Crushing Hammer SVI 168\n4 Ultra Ball SVI 196',
+                          alignLabelWithHint: true,
                         ),
-                      ),
-                      TextButton.icon(
-                        icon: const Icon(Icons.content_paste, size: 16),
-                        label: const Text('Incolla', style: TextStyle(fontSize: 12)),
-                        onPressed: () async {
-                          final data = await Clipboard.getData(Clipboard.kTextPlain);
-                          if (data?.text != null && data!.text!.isNotEmpty) {
-                            listController.text = data.text!;
+                        onChanged: (value) {
+                          final trimmed = value.trim();
+                          if (trimmed == lastDetectedText) return;
+                          autoDetectTimer?.cancel();
+                          // Se viene incollata una lista multi-riga e gli slot sono vuoti, avvia auto-detect
+                          if (trimmed.contains('\n') && (slotUrls[0] == null || slotUrls[1] == null)) {
+                            autoDetectTimer = Timer(const Duration(milliseconds: 700), () {
+                              lastDetectedText = trimmed;
+                              runAutoDetect(overwriteExisting: false);
+                            });
                           }
                         },
                       ),
+                      const SizedBox(height: 18),
+
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.ultraBallGold,
+                          foregroundColor: const Color(0xFF0F172A),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        onPressed: () async {
+                          if (!formKey.currentState!.validate()) return;
+
+                          final name = titleController.text.trim();
+                          final list = listController.text.trim();
+                          final iconsToSave = slotUrls
+                              .whereType<String>()
+                              .map((u) => u.trim())
+                              .where((u) => u.isNotEmpty)
+                              .take(2)
+                              .toList();
+
+                          final deck = DeckModel(
+                            id: existing?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
+                            name: name,
+                            decklist: list,
+                            iconUrls: iconsToSave,
+                            createdAt: existing?.createdAt,
+                            updatedAt: DateTime.now(),
+                          );
+
+                          await StorageService.instance.saveDeck(deck);
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          _loadDecks();
+                        },
+                        child: Text(
+                          existing != null ? 'Salva Modifiche' : 'Aggiungi Mazzo',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
 
-                  // Campo testo decklist
-                  TextFormField(
-                    controller: listController,
-                    maxLines: 9,
-                    minLines: 5,
+    autoDetectTimer?.cancel();
+  }
+
+  Widget _buildIconSlotTile({
+    required String label,
+    required String? imageUrl,
+    required VoidCallback onTap,
+    VoidCallback? onClear,
+  }) {
+    final hasImage = imageUrl != null && imageUrl.isNotEmpty;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppTheme.darkSurface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: hasImage
+                ? AppTheme.ultraBallGold.withValues(alpha: 0.65)
+                : AppTheme.darkBorder,
+          ),
+        ),
+        child: Row(
+          children: [
+            if (hasImage)
+              CardArtworkCircle(
+                imageUrl: imageUrl,
+                diameter: 36,
+                borderColor: AppTheme.darkSurface,
+                borderWidth: 1.5,
+                accentRingColor: AppTheme.ultraBallGold,
+              )
+            else
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppTheme.inputFill,
+                  border: Border.all(color: AppTheme.darkBorder),
+                ),
+                child: const Icon(Icons.add_photo_alternate_outlined, size: 18, color: AppTheme.ultraBallGold),
+              ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 12,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
                       color: AppTheme.textPrimary,
-                      height: 1.4,
-                    ),
-                    decoration: const InputDecoration(
-                      hintText:
-                          'Pokémon: 22\n4 Slowpoke SCR 57\n4 Mega Kangaskhan ex MEG 104\n\nTrainer: 28\n4 Ultra Ball MEG 131\n\nEnergy: 10\n4 Psychic Energy MEE 13',
-                      alignLabelWithHint: true,
                     ),
                   ),
-                  const SizedBox(height: 18),
-
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.ultraBallGold,
-                      foregroundColor: const Color(0xFF0F172A),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    onPressed: () async {
-                      if (!formKey.currentState!.validate()) return;
-
-                      final name = titleController.text.trim();
-                      final list = listController.text.trim();
-
-                      final deck = DeckModel(
-                        id: existing?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
-                        name: name,
-                        decklist: list,
-                        createdAt: existing?.createdAt,
-                        updatedAt: DateTime.now(),
-                      );
-
-                      await StorageService.instance.saveDeck(deck);
-                      if (ctx.mounted) Navigator.pop(ctx);
-                      _loadDecks();
-                    },
-                    child: Text(
-                      existing != null ? 'Salva Modifiche' : 'Aggiungi Mazzo',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                    ),
+                  Text(
+                    hasImage ? 'Tocca per cambiare' : 'Cerca carta',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary),
                   ),
                 ],
               ),
             ),
-          ),
-        );
-      },
+            if (onClear != null)
+              InkWell(
+                onTap: onClear,
+                borderRadius: BorderRadius.circular(12),
+                child: const Padding(
+                  padding: EdgeInsets.all(2.0),
+                  child: Icon(Icons.close, size: 15, color: AppTheme.textMuted),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -289,7 +583,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                       itemCount: _decks.length,
                       itemBuilder: (context, index) {
                         final deck = _decks[index];
-                        return _buildDeckCard(deck, index + 1);
+                        return _buildDeckCard(deck);
                       },
                     ),
         ),
@@ -327,7 +621,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Aggiungi i tuoi mazzi con titolo e decklist per poterli selezionare velocemente nei report torneo ed esportarli con un tocco!',
+              'Aggiungi i tuoi mazzi con titolo e decklist per rilevare automaticamente le miniature e selezionarli nei report!',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, color: AppTheme.textSecondary),
             ),
@@ -347,7 +641,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
     );
   }
 
-  Widget _buildDeckCard(DeckModel deck, int index) {
+  Widget _buildDeckCard(DeckModel deck) {
     final hasDecklist = deck.decklist.trim().isNotEmpty;
     final totalCards = deck.totalCardsCount;
     final dateStr = DateFormat('dd/MM/yyyy').format(deck.createdAt);
@@ -356,7 +650,11 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: DeckEmblemBadge(index: index),
+        leading: DeckIconsAvatar(
+          iconUrls: deck.iconUrls,
+          size: 42,
+          borderColor: AppTheme.darkCard,
+        ),
         title: Text(
           deck.name,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),

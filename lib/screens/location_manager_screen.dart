@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/location_model.dart';
 import '../services/storage_service.dart';
+import '../services/sync_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/tcg_playmat_background.dart';
 
@@ -28,11 +29,24 @@ class _LocationManagerScreenState extends State<LocationManagerScreen> {
   @override
   void initState() {
     super.initState();
+    SyncService.instance.dataVersionNotifier.addListener(_onDataChanged);
     _loadLocations();
   }
 
-  Future<void> _loadLocations() async {
-    setState(() => _isLoading = true);
+  @override
+  void dispose() {
+    SyncService.instance.dataVersionNotifier.removeListener(_onDataChanged);
+    super.dispose();
+  }
+
+  void _onDataChanged() {
+    if (mounted) _loadLocations(showSpinner: false);
+  }
+
+  Future<void> _loadLocations({bool showSpinner = true}) async {
+    if (showSpinner && mounted) {
+      setState(() => _isLoading = true);
+    }
     final list = await StorageService.instance.getLocations();
     if (mounted) {
       setState(() {

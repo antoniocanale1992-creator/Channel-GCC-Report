@@ -3,8 +3,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/deck_model.dart';
 import '../models/location_model.dart';
 import '../models/tournament_report.dart';
+import 'sync_service.dart';
 
-/// Servizio per la memorizzazione locale dei report tornei, mazzi e location tramite SharedPreferences
+/// Servizio per la memorizzazione locale e sincronizzazione cloud automatica
+/// di report tornei, mazzi e location tramite SharedPreferences + Cloud Firestore
 class StorageService {
   static const String _storageKey = 'pokemon_gcc_tournament_reports';
   static const String _storageKeyDecks = 'pokemon_gcc_decks';
@@ -37,34 +39,35 @@ class StorageService {
       reports.sort((a, b) => b.eventDate.compareTo(a.eventDate));
       return reports;
     } catch (e) {
-      // In caso di errore o parsing fallito, restituisce lista vuota
       return [];
     }
   }
 
-  /// Salva o aggiorna un report
+  /// Salva o aggiorna un report in locale e sincronizza automaticamente su Firestore
   Future<bool> saveReport(TournamentReport report) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final List<TournamentReport> currentReports = await getReports();
 
-      // Rimuove eventuale report preesistente con lo stesso ID
       currentReports.removeWhere((r) => r.id == report.id);
-
-      // Inserisce in testa
       currentReports.insert(0, report);
 
       final List<String> encodedList = currentReports
           .map((r) => jsonEncode(r.toJson()))
           .toList();
 
-      return await prefs.setStringList(_storageKey, encodedList);
+      final ok = await prefs.setStringList(_storageKey, encodedList);
+      if (ok) {
+        SyncService.instance.pushReport(report);
+        SyncService.instance.notifyDataChanged();
+      }
+      return ok;
     } catch (e) {
       return false;
     }
   }
 
-  /// Elimina un report dato il suo ID
+  /// Elimina un report dato il suo ID (locale + Firestore)
   Future<bool> deleteReport(String id) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -76,19 +79,36 @@ class StorageService {
           .map((r) => jsonEncode(r.toJson()))
           .toList();
 
-      return await prefs.setStringList(_storageKey, encodedList);
+      final ok = await prefs.setStringList(_storageKey, encodedList);
+      if (ok) {
+        SyncService.instance.deleteRemoteReport(id);
+        SyncService.instance.notifyDataChanged();
+      }
+      return ok;
     } catch (e) {
       return false;
     }
   }
 
-  /// Cancella tutti i dati salvati
+  /// Aggiorna solo la cache locale dei report (usato dai listener real-time Firestore)
+  Future<void> replaceAllReportsLocalOnly(List<TournamentReport> reports) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final sorted = List<TournamentReport>.from(reports)
+        ..sort((a, b) => b.eventDate.compareTo(a.eventDate));
+      final encodedList = sorted.map((r) => jsonEncode(r.toJson())).toList();
+      await prefs.setStringList(_storageKey, encodedList);
+    } catch (_) {}
+  }
+
+  /// Cancella tutti i dati salvati in locale
   Future<bool> clearAll() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_storageKey);
       await prefs.remove(_storageKeyDecks);
       await prefs.remove(_storageKeyLocations);
+      SyncService.instance.notifyDataChanged();
       return true;
     } catch (e) {
       return false;
@@ -112,7 +132,6 @@ class StorageService {
         return DeckModel.fromJson(jsonMap);
       }).toList();
 
-      // Ordina per data (più recenti prima)
       decks.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return decks;
     } catch (e) {
@@ -120,7 +139,7 @@ class StorageService {
     }
   }
 
-  /// Salva o aggiorna un mazzo
+  /// Salva o aggiorna un mazzo (locale + Firestore)
   Future<bool> saveDeck(DeckModel deck) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -133,13 +152,18 @@ class StorageService {
           .map((d) => jsonEncode(d.toJson()))
           .toList();
 
-      return await prefs.setStringList(_storageKeyDecks, encodedList);
+      final ok = await prefs.setStringList(_storageKeyDecks, encodedList);
+      if (ok) {
+        SyncService.instance.pushDeck(deck);
+        SyncService.instance.notifyDataChanged();
+      }
+      return ok;
     } catch (e) {
       return false;
     }
   }
 
-  /// Elimina un mazzo dato il suo ID
+  /// Elimina un mazzo dato il suo ID (locale + Firestore)
   Future<bool> deleteDeck(String id) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -151,10 +175,26 @@ class StorageService {
           .map((d) => jsonEncode(d.toJson()))
           .toList();
 
-      return await prefs.setStringList(_storageKeyDecks, encodedList);
+      final ok = await prefs.setStringList(_storageKeyDecks, encodedList);
+      if (ok) {
+        SyncService.instance.deleteRemoteDeck(id);
+        SyncService.instance.notifyDataChanged();
+      }
+      return ok;
     } catch (e) {
       return false;
     }
+  }
+
+  /// Aggiorna solo la cache locale dei mazzi (usato dai listener real-time Firestore)
+  Future<void> replaceAllDecksLocalOnly(List<DeckModel> decks) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final sorted = List<DeckModel>.from(decks)
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      final encodedList = sorted.map((d) => jsonEncode(d.toJson())).toList();
+      await prefs.setStringList(_storageKeyDecks, encodedList);
+    } catch (_) {}
   }
 
   // ==================== GESTIONE LOCATION ====================
@@ -174,7 +214,6 @@ class StorageService {
         return LocationModel.fromJson(jsonMap);
       }).toList();
 
-      // Ordina per nome alfabetico
       locations.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       return locations;
     } catch (e) {
@@ -182,7 +221,7 @@ class StorageService {
     }
   }
 
-  /// Salva o aggiorna una location
+  /// Salva o aggiorna una location (locale + Firestore)
   Future<bool> saveLocation(LocationModel location) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -195,13 +234,18 @@ class StorageService {
           .map((l) => jsonEncode(l.toJson()))
           .toList();
 
-      return await prefs.setStringList(_storageKeyLocations, encodedList);
+      final ok = await prefs.setStringList(_storageKeyLocations, encodedList);
+      if (ok) {
+        SyncService.instance.pushLocation(location);
+        SyncService.instance.notifyDataChanged();
+      }
+      return ok;
     } catch (e) {
       return false;
     }
   }
 
-  /// Elimina una location dato il suo ID
+  /// Elimina una location dato il suo ID (locale + Firestore)
   Future<bool> deleteLocation(String id) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -213,9 +257,25 @@ class StorageService {
           .map((l) => jsonEncode(l.toJson()))
           .toList();
 
-      return await prefs.setStringList(_storageKeyLocations, encodedList);
+      final ok = await prefs.setStringList(_storageKeyLocations, encodedList);
+      if (ok) {
+        SyncService.instance.deleteRemoteLocation(id);
+        SyncService.instance.notifyDataChanged();
+      }
+      return ok;
     } catch (e) {
       return false;
     }
+  }
+
+  /// Aggiorna solo la cache locale delle location (usato dai listener real-time Firestore)
+  Future<void> replaceAllLocationsLocalOnly(List<LocationModel> locations) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final sorted = List<LocationModel>.from(locations)
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      final encodedList = sorted.map((l) => jsonEncode(l.toJson())).toList();
+      await prefs.setStringList(_storageKeyLocations, encodedList);
+    } catch (_) {}
   }
 }

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/deck_model.dart';
 import '../models/location_model.dart';
 import '../theme/app_theme.dart';
+import 'deck_icons_avatar.dart';
 
 /// Card per l'inserimento delle informazioni generali del torneo (Data, Tipo evento, Mazzo)
 class TournamentInfoCard extends StatelessWidget {
@@ -283,7 +284,19 @@ class TournamentInfoCard extends StatelessWidget {
                   final label = cards > 0 ? '${deck.name} ($cards carte)' : deck.name;
                   return DropdownMenuItem(
                     value: deck.name,
-                    child: Text(label, overflow: TextOverflow.ellipsis),
+                    child: Row(
+                      children: [
+                        DeckIconsAvatar(
+                          iconUrls: deck.iconUrls,
+                          size: 26,
+                          borderColor: AppTheme.darkSurface,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(label, overflow: TextOverflow.ellipsis),
+                        ),
+                      ],
+                    ),
                   );
                 }).toList(),
                 onChanged: (val) {

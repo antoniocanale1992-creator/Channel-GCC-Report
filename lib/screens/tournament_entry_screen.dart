@@ -181,12 +181,23 @@ class _TournamentEntryScreenState extends State<TournamentEntryScreen> {
     final reportId = widget.existingReport?.id ??
         DateTime.now().millisecondsSinceEpoch.toString();
 
+    final enteredDeckName = _deckUsedController.text.trim();
+    List<String> resolvedDeckIcons = widget.existingReport?.deckIconUrls ?? const [];
+    for (final d in _savedDecks) {
+      if (d.name.trim().toLowerCase() == enteredDeckName.toLowerCase() &&
+          d.iconUrls.isNotEmpty) {
+        resolvedDeckIcons = d.iconUrls;
+        break;
+      }
+    }
+
     final report = TournamentReport(
       id: reportId,
       eventDate: _selectedDate,
       eventType: _eventTypeController.text.trim(),
       location: _locationController.text.trim(),
-      deckUsed: _deckUsedController.text.trim(),
+      deckUsed: enteredDeckName,
+      deckIconUrls: resolvedDeckIcons,
       roundsCount: _selectedRounds,
       rounds: _roundsData.map((r) => r.copyWith()).toList(),
       isScoreManual: _isScoreManual,
