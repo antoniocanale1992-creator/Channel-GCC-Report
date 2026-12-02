@@ -4,6 +4,7 @@ import '../models/deck_model.dart';
 import '../models/match_round.dart';
 import '../models/tournament_report.dart';
 import '../services/auth_service.dart';
+import '../services/limitless_icons_service.dart';
 import '../services/storage_service.dart';
 import '../services/sync_service.dart';
 import '../theme/app_theme.dart';
@@ -68,17 +69,81 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
         _isLoading = false;
       });
     }
+    _migrateLegacyIconsInBackground(decks, reports);
+  }
+
+  Future<void> _migrateLegacyIconsInBackground(
+    List<DeckModel> decks,
+    List<TournamentReport> reports,
+  ) async {
+    bool changed = false;
+    for (final deck in decks) {
+      if (deck.iconUrls.any(LimitlessIconsService.isLegacyCardUrl)) {
+        var newIcons = deck.decklist.trim().isNotEmpty
+            ? await LimitlessIconsService.instance.autoDetectDeckIcons(deck.decklist)
+            : <String>[];
+        if (newIcons.isEmpty) {
+          newIcons = await LimitlessIconsService.instance.resolveIconsFromTitle(deck.name);
+        }
+        if (newIcons.isNotEmpty) {
+          await StorageService.instance.saveDeck(
+            deck.copyWith(iconUrls: newIcons, updatedAt: DateTime.now()),
+          );
+          changed = true;
+        }
+      }
+    }
+
+    final updatedDecks = changed ? await StorageService.instance.getDecks() : decks;
+    for (final report in reports) {
+      if (report.deckIconUrls.any(LimitlessIconsService.isLegacyCardUrl)) {
+        List<String> replacement = [];
+        for (final d in updatedDecks) {
+          if (d.name.trim().toLowerCase() == report.deckUsed.trim().toLowerCase() &&
+              d.iconUrls.isNotEmpty &&
+              !d.iconUrls.any(LimitlessIconsService.isLegacyCardUrl)) {
+            replacement = d.iconUrls;
+            break;
+          }
+        }
+        if (replacement.isEmpty && report.deckUsed.trim().isNotEmpty) {
+          replacement = await LimitlessIconsService.instance.resolveIconsFromTitle(report.deckUsed);
+        }
+        if (replacement.isNotEmpty) {
+          await StorageService.instance.saveReport(
+            report.copyWith(deckIconUrls: replacement),
+          );
+          changed = true;
+        }
+      }
+    }
+
+    if (changed && mounted) {
+      final freshReports = await StorageService.instance.getReports();
+      final freshDecks = await StorageService.instance.getDecks();
+      if (mounted) {
+        setState(() {
+          _reports = freshReports;
+          _decks = freshDecks;
+        });
+      }
+    }
   }
 
   List<String> _resolveDeckIconsForReport(TournamentReport report) {
-    if (report.deckIconUrls.isNotEmpty) {
+    final targetName = report.deckUsed.trim().toLowerCase();
+    // Preferisce sempre gli sprite Limitless aggiornati dal mazzo salvato se il report ha vecchi URL tcgdex
+    final hasLegacyReportIcons = report.deckIconUrls.any(LimitlessIconsService.isLegacyCardUrl);
+    if (report.deckIconUrls.isNotEmpty && !hasLegacyReportIcons) {
       return report.deckIconUrls;
     }
-    final targetName = report.deckUsed.trim().toLowerCase();
-    if (targetName.isEmpty) return const [];
-    for (final d in _decks) {
-      if (d.name.trim().toLowerCase() == targetName && d.iconUrls.isNotEmpty) {
-        return d.iconUrls;
+    if (targetName.isNotEmpty) {
+      for (final d in _decks) {
+        if (d.name.trim().toLowerCase() == targetName &&
+            d.iconUrls.isNotEmpty &&
+            !d.iconUrls.any(LimitlessIconsService.isLegacyCardUrl)) {
+          return d.iconUrls;
+        }
       }
     }
     return const [];

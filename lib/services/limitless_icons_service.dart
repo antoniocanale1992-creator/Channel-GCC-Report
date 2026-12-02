@@ -690,4 +690,28 @@ class LimitlessIconsService {
 
     return result;
   }
+
+  /// Riconosce gli URL delle vecchie miniature card intere di TCGdex (da migrare)
+  static bool isLegacyCardUrl(String url) {
+    return url.contains('assets.tcgdex.net');
+  }
+
+  /// Risolve fino a 2 miniature partendo dal solo titolo del mazzo (es. "Dragapult ex / Dusknoir")
+  Future<List<String>> resolveIconsFromTitle(String deckName) async {
+    final parts = deckName
+        .split(RegExp(r'\s*[/+&]\s*'))
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty)
+        .take(2)
+        .toList();
+    if (parts.isEmpty) return [];
+
+    final urls = await Future.wait(parts.map((part) async {
+      final item = resolveArchetypeItemUrl(part);
+      if (item != null) return item;
+      return resolvePokemonSpriteUrl(part);
+    }));
+
+    return urls.whereType<String>().where((u) => u.isNotEmpty).toSet().take(2).toList();
+  }
 }

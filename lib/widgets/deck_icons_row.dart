@@ -19,7 +19,7 @@ class DeckIconsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final validUrls = iconUrls
         .map((u) => u.trim())
-        .where((u) => u.isNotEmpty)
+        .where((u) => u.isNotEmpty && !u.contains('assets.tcgdex.net'))
         .take(2)
         .toList();
 

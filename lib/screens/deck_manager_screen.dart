@@ -56,6 +56,35 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
         _isLoading = false;
       });
     }
+    _migrateLegacyIcons(list);
+  }
+
+  Future<void> _migrateLegacyIcons(List<DeckModel> decks) async {
+    bool anyUpdated = false;
+    for (final deck in decks) {
+      final hasLegacy = deck.iconUrls.any(LimitlessIconsService.isLegacyCardUrl);
+      if (!hasLegacy) continue;
+
+      List<String> newIcons = [];
+      if (deck.decklist.trim().isNotEmpty) {
+        newIcons = await LimitlessIconsService.instance.autoDetectDeckIcons(deck.decklist);
+      }
+      if (newIcons.isEmpty && deck.name.trim().isNotEmpty) {
+        newIcons = await LimitlessIconsService.instance.resolveIconsFromTitle(deck.name);
+      }
+      if (newIcons.isNotEmpty) {
+        await StorageService.instance.saveDeck(
+          deck.copyWith(iconUrls: newIcons, updatedAt: DateTime.now()),
+        );
+        anyUpdated = true;
+      }
+    }
+    if (anyUpdated && mounted) {
+      final refreshed = await StorageService.instance.getDecks();
+      if (mounted) {
+        setState(() => _decks = refreshed);
+      }
+    }
   }
 
   Future<void> _deleteDeck(DeckModel deck) async {
