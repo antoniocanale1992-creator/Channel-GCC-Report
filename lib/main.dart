@@ -7,6 +7,7 @@ import 'screens/maintenance_screen.dart';
 import 'services/auth_service.dart';
 import 'services/kill_switch_service.dart';
 import 'services/sync_service.dart';
+import 'services/theme_controller.dart';
 import 'theme/app_theme.dart';
 
 void main() async {
@@ -20,7 +21,8 @@ void main() async {
     debugPrint('Firebase init: $e');
   }
 
-  // Verifica asincrona del Kill Switch remoto su Firestore config/app_status
+  // Inizializza tema salvato, Kill Switch remoto e autenticazione
+  await ThemeController.instance.init();
   await KillSwitchService.instance.checkAppStatus();
   await AuthService.instance.init();
 
@@ -58,27 +60,32 @@ class _PokemonGccTrackerAppState extends State<PokemonGccTrackerApp> {
   Widget build(BuildContext context) {
     final killStatus = KillSwitchService.instance.currentStatus;
 
-    return MaterialApp(
-      title: 'Channel GCC Report',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.darkTheme,
-      // Supporto localizzazione in lingua italiana per calendari, datepicker e formati
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: const [
-        Locale('it', 'IT'),
-        Locale('en', 'US'),
-      ],
-      locale: const Locale('it', 'IT'),
-      home: killStatus.isActive
-          ? AuthGate(bypassAuthForTest: widget.bypassAuthForTest)
-          : MaintenanceScreen(
-              message: killStatus.maintenanceMessage,
-              onRetry: () => setState(() {}),
-            ),
+    return ValueListenableBuilder<AppThemePalette>(
+      valueListenable: ThemeController.instance.paletteNotifier,
+      builder: (context, palette, _) {
+        return MaterialApp(
+          title: 'Channel GCC',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.buildTheme(palette),
+          // Supporto localizzazione in lingua italiana per calendari, datepicker e formati
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [
+            Locale('it', 'IT'),
+            Locale('en', 'US'),
+          ],
+          locale: const Locale('it', 'IT'),
+          home: killStatus.isActive
+              ? AuthGate(bypassAuthForTest: widget.bypassAuthForTest)
+              : MaintenanceScreen(
+                  message: killStatus.maintenanceMessage,
+                  onRetry: () => setState(() {}),
+                ),
+        );
+      },
     );
   }
 }

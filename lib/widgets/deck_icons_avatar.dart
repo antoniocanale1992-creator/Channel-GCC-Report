@@ -8,13 +8,13 @@ import 'pokemon_tcg_badge.dart';
 class DeckIconsAvatar extends StatelessWidget {
   final List<String> iconUrls;
   final double size;
-  final Color borderColor;
+  final Color? borderColor;
 
   const DeckIconsAvatar({
     super.key,
     required this.iconUrls,
     this.size = 42.0,
-    this.borderColor = AppTheme.darkCard,
+    this.borderColor,
   });
 
   @override
@@ -61,7 +61,7 @@ class DeckIconsAvatar extends StatelessWidget {
             child: CardArtworkCircle(
               imageUrl: validUrls[0],
               diameter: circleSize,
-              borderColor: borderColor,
+              borderColor: borderColor ?? AppTheme.darkCard,
               borderWidth: 2.0,
               accentRingColor: AppTheme.ultraBallGold.withValues(alpha: 0.55),
             ),
@@ -71,7 +71,7 @@ class DeckIconsAvatar extends StatelessWidget {
             child: CardArtworkCircle(
               imageUrl: validUrls[1],
               diameter: circleSize,
-              borderColor: borderColor,
+              borderColor: borderColor ?? AppTheme.darkCard,
               borderWidth: 2.0,
               accentRingColor: AppTheme.ultraBallGold.withValues(alpha: 0.75),
             ),
@@ -86,7 +86,7 @@ class DeckIconsAvatar extends StatelessWidget {
 class CardArtworkCircle extends StatelessWidget {
   final String imageUrl;
   final double diameter;
-  final Color borderColor;
+  final Color? borderColor;
   final double borderWidth;
   final Color? accentRingColor;
   final double artworkScale;
@@ -95,7 +95,7 @@ class CardArtworkCircle extends StatelessWidget {
     super.key,
     required this.imageUrl,
     this.diameter = 42.0,
-    this.borderColor = AppTheme.darkCard,
+    this.borderColor,
     this.borderWidth = 2.0,
     this.accentRingColor,
     this.artworkScale = 1.75,
@@ -110,7 +110,7 @@ class CardArtworkCircle extends StatelessWidget {
         shape: BoxShape.circle,
         color: AppTheme.inputFill,
         border: Border.all(
-          color: borderColor,
+          color: borderColor ?? AppTheme.darkCard,
           width: borderWidth,
         ),
         boxShadow: [
@@ -144,7 +144,7 @@ class CardArtworkCircle extends StatelessWidget {
                   child: SizedBox(
                     width: diameter * 0.35,
                     height: diameter * 0.35,
-                    child: const CircularProgressIndicator(
+                    child: CircularProgressIndicator(
                       strokeWidth: 1.5,
                       color: AppTheme.ultraBallGold,
                     ),
@@ -188,7 +188,7 @@ class CardArtworkPreviewBox extends StatelessWidget {
             alignment: const Alignment(0.0, -0.35),
             loadingBuilder: (context, child, loadingProgress) {
               if (loadingProgress == null) return child;
-              return const Center(
+              return Center(
                 child: SizedBox(
                   width: 20,
                   height: 20,

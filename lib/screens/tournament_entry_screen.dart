@@ -236,7 +236,7 @@ class _TournamentEntryScreenState extends State<TournamentEntryScreen> {
           backgroundColor: AppTheme.darkSurface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: AppTheme.ultraBallGold, width: 1.5),
+            side: BorderSide(color: AppTheme.ultraBallGold, width: 1.5),
           ),
           title: Row(
             children: [
@@ -249,7 +249,7 @@ class _TournamentEntryScreenState extends State<TournamentEntryScreen> {
                 child: const Icon(Icons.check, color: Colors.white, size: 22),
               ),
               const SizedBox(width: 12),
-              const Text(
+              Text(
                 'Report Salvato!',
                 style: TextStyle(
                   color: AppTheme.textPrimary,
@@ -265,7 +265,7 @@ class _TournamentEntryScreenState extends State<TournamentEntryScreen> {
             children: [
               Text(
                 '${report.eventType} - ${report.deckUsed}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppTheme.textPrimary,
                   fontWeight: FontWeight.bold,
                   fontSize: 15,
@@ -284,14 +284,14 @@ class _TournamentEntryScreenState extends State<TournamentEntryScreen> {
                 const SizedBox(height: 4),
                 Text(
                   'Posizione: ${report.finalPlacement}',
-                  style: const TextStyle(color: AppTheme.ultraBallGold, fontSize: 13),
+                  style: TextStyle(color: AppTheme.ultraBallGold, fontSize: 13),
                 ),
               ],
               if (report.pointsEarned.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(
                   'Punti ottenuti: ${report.pointsEarned}',
-                  style: const TextStyle(color: AppTheme.ultraBallGold, fontSize: 13),
+                  style: TextStyle(color: AppTheme.ultraBallGold, fontSize: 13),
                 ),
               ],
             ],
@@ -394,7 +394,7 @@ class _TournamentEntryScreenState extends State<TournamentEntryScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.sports_esports,
                         color: AppTheme.ultraBallGold,
                         size: 20,
@@ -402,7 +402,7 @@ class _TournamentEntryScreenState extends State<TournamentEntryScreen> {
                       const SizedBox(width: 8),
                       Text(
                         'Partite del Torneo ($_selectedRounds Turni)',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: AppTheme.textPrimary,
@@ -483,7 +483,9 @@ class _TournamentEntryScreenState extends State<TournamentEntryScreen> {
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.ultraBallGold,
-                    foregroundColor: const Color(0xFF0F172A),
+                    foregroundColor: ThemeData.estimateBrightnessForColor(AppTheme.ultraBallGold) == Brightness.dark
+                        ? Colors.white
+                        : const Color(0xFF0F172A),
                     padding: const EdgeInsets.symmetric(vertical: 18),
                     elevation: 4,
                   ),
@@ -491,7 +493,7 @@ class _TournamentEntryScreenState extends State<TournamentEntryScreen> {
                 const SizedBox(height: 18),
 
                 // Footer richiesto
-                const Center(
+                Center(
                   child: Text(
                     'Powered By Antonio Canale - BETA',
                     style: TextStyle(

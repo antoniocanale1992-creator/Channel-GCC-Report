@@ -17,8 +17,8 @@ class AccountModal extends StatefulWidget {
       useSafeArea: true,
       backgroundColor: AppTheme.darkSurface,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
         side: BorderSide(color: AppTheme.darkBorder, width: 1.2),
       ),
       builder: (ctx) => AccountModal(onStateChanged: onStateChanged),
@@ -74,12 +74,12 @@ class _AccountModalState extends State<AccountModal> {
         backgroundColor: AppTheme.darkSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppTheme.darkBorder),
+          side: BorderSide(color: AppTheme.darkBorder),
         ),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.g_mobiledata_rounded, color: Color(0xFFEA4335), size: 30),
-            SizedBox(width: 8),
+            const Icon(Icons.g_mobiledata_rounded, color: Color(0xFFEA4335), size: 30),
+            const SizedBox(width: 8),
             Text('Account Gmail', style: TextStyle(color: AppTheme.textPrimary, fontSize: 18)),
           ],
         ),
@@ -89,7 +89,7 @@ class _AccountModalState extends State<AccountModal> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Inserisci il tuo indirizzo Gmail personale per salvare e sincronizzare in cloud tutti i tuoi tornei e mazzi.',
                 style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
               ),
@@ -98,7 +98,7 @@ class _AccountModalState extends State<AccountModal> {
                 controller: emailCtrl,
                 keyboardType: TextInputType.emailAddress,
                 autofocus: true,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Il tuo indirizzo Gmail *',
                   hintText: 'es. tuo.nome@gmail.com',
                   prefixIcon: Icon(Icons.email_outlined, color: AppTheme.ultraBallGold, size: 18),
@@ -113,7 +113,7 @@ class _AccountModalState extends State<AccountModal> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: nameCtrl,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Nome Allenatore (Opzionale)',
                   hintText: 'es. Mario',
                   prefixIcon: Icon(Icons.person_outline, color: AppTheme.ultraBallGold, size: 18),
@@ -171,12 +171,12 @@ class _AccountModalState extends State<AccountModal> {
         backgroundColor: AppTheme.darkSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppTheme.darkBorder),
+          side: BorderSide(color: AppTheme.darkBorder),
         ),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.apple_rounded, color: Colors.white, size: 24),
-            SizedBox(width: 8),
+            Icon(Icons.apple_rounded, color: AppTheme.textPrimary, size: 24),
+            const SizedBox(width: 8),
             Text('Accedi con Apple ID', style: TextStyle(color: AppTheme.textPrimary, fontSize: 18)),
           ],
         ),
@@ -186,7 +186,7 @@ class _AccountModalState extends State<AccountModal> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Inserisci la tua email Apple ID (iCloud) per sincronizzare il tuo profilo in cloud.',
                 style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
               ),
@@ -194,7 +194,7 @@ class _AccountModalState extends State<AccountModal> {
               TextFormField(
                 controller: emailCtrl,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Apple ID Email *',
                   hintText: 'es. nome@icloud.com',
                   prefixIcon: Icon(Icons.alternate_email, color: AppTheme.ultraBallGold, size: 18),
@@ -208,7 +208,7 @@ class _AccountModalState extends State<AccountModal> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: nameCtrl,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Nome Visualizzato (Opzionale)',
                   hintText: 'es. Antonio',
                   prefixIcon: Icon(Icons.person_outline, color: AppTheme.ultraBallGold, size: 18),
@@ -265,9 +265,9 @@ class _AccountModalState extends State<AccountModal> {
         backgroundColor: AppTheme.darkSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppTheme.darkBorder),
+          side: BorderSide(color: AppTheme.darkBorder),
         ),
-        title: const Text('Accedi con Email', style: TextStyle(color: AppTheme.textPrimary)),
+        title: Text('Accedi con Email', style: TextStyle(color: AppTheme.textPrimary)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -346,7 +346,7 @@ class _AccountModalState extends State<AccountModal> {
             Text('Elimina Account & Dati', style: TextStyle(color: AppTheme.lossRedLight)),
           ],
         ),
-        content: const Text(
+        content: Text(
           'Questa azione è irreversibile. Eliminerà permanentemente il tuo profilo e tutti i dati memorizzati sia localmente che nel cloud.',
           style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
         ),
@@ -425,10 +425,10 @@ class _AccountModalState extends State<AccountModal> {
                 color: AppTheme.ultraBallGold.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.cloud_sync_rounded, color: AppTheme.ultraBallGold, size: 24),
+              child: Icon(Icons.cloud_sync_rounded, color: AppTheme.ultraBallGold, size: 24),
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -482,7 +482,7 @@ class _AccountModalState extends State<AccountModal> {
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF1E293B),
             foregroundColor: Colors.white,
-            side: const BorderSide(color: AppTheme.darkBorder),
+            side: BorderSide(color: AppTheme.darkBorder),
             padding: const EdgeInsets.symmetric(vertical: 14),
           ),
           icon: const Icon(Icons.apple_rounded, size: 22, color: Colors.white),
@@ -495,18 +495,18 @@ class _AccountModalState extends State<AccountModal> {
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
             foregroundColor: AppTheme.textPrimary,
-            side: const BorderSide(color: AppTheme.darkBorder),
+            side: BorderSide(color: AppTheme.darkBorder),
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
-          icon: const Icon(Icons.email_outlined, size: 20, color: AppTheme.ultraBallGold),
+          icon: Icon(Icons.email_outlined, size: 20, color: AppTheme.ultraBallGold),
           label: const Text('Accedi con Email & Password', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
           onPressed: _isProcessing ? null : _handleEmailLogin,
         ),
         const SizedBox(height: 12),
 
         // Nota offline first
-        const Center(
+        Center(
           child: Text(
             'L\'app funziona sempre anche offline in modalità locale.',
             style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
@@ -538,7 +538,7 @@ class _AccountModalState extends State<AccountModal> {
                 backgroundColor: AppTheme.ultraBallGold.withValues(alpha: 0.2),
                 child: Text(
                   user.displayName.isNotEmpty ? user.displayName[0].toUpperCase() : 'A',
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.ultraBallGold, fontSize: 20),
+                  style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.ultraBallGold, fontSize: 20),
                 ),
               ),
               const SizedBox(width: 12),
@@ -548,10 +548,10 @@ class _AccountModalState extends State<AccountModal> {
                   children: [
                     Text(
                       user.displayName,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.textPrimary),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.textPrimary),
                     ),
                     if (user.email.isNotEmpty)
-                      Text(user.email, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+                      Text(user.email, style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
                     const SizedBox(height: 4),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -561,7 +561,7 @@ class _AccountModalState extends State<AccountModal> {
                       ),
                       child: Text(
                         'Provider: ${user.providerDisplayName}',
-                        style: const TextStyle(fontSize: 11, color: AppTheme.ultraBallGold, fontWeight: FontWeight.w600),
+                        style: TextStyle(fontSize: 11, color: AppTheme.ultraBallGold, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -592,7 +592,7 @@ class _AccountModalState extends State<AccountModal> {
               child: Row(
                 children: [
                   isSyncing
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
@@ -618,7 +618,7 @@ class _AccountModalState extends State<AccountModal> {
                         ),
                         Text(
                           'Persistenza offline abilitata • Ultimo aggiornamento: $lastSyncStr',
-                          style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                          style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                         ),
                       ],
                     ),
@@ -634,7 +634,7 @@ class _AccountModalState extends State<AccountModal> {
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
             foregroundColor: AppTheme.textPrimary,
-            side: const BorderSide(color: AppTheme.darkBorder),
+            side: BorderSide(color: AppTheme.darkBorder),
             padding: const EdgeInsets.symmetric(vertical: 12),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),

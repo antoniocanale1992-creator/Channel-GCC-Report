@@ -78,7 +78,7 @@ class FinalStatsCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Statistica Finale',
                     style: TextStyle(
@@ -98,7 +98,7 @@ class FinalStatsCard extends StatelessWidget {
                   ),
                   label: Text(
                     isScoreManual ? 'Auto' : 'Modifica',
-                    style: const TextStyle(fontSize: 12, color: AppTheme.pokemonBlueLight),
+                    style: TextStyle(fontSize: 12, color: AppTheme.pokemonBlueLight),
                   ),
                 ),
               ],
@@ -106,7 +106,7 @@ class FinalStatsCard extends StatelessWidget {
             const SizedBox(height: 16),
 
             // 1. Score Finale (W - L - D)
-            const Text(
+            Text(
               'Score Finale (W - L - D)',
               style: TextStyle(
                 fontSize: 13,
@@ -154,7 +154,7 @@ class FinalStatsCard extends StatelessWidget {
                       ),
                       child: Text(
                         'Win Rate: $winRate%',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: AppTheme.pokemonBlueLight,
@@ -170,15 +170,15 @@ class FinalStatsCard extends StatelessWidget {
                 controller: manualScoreController,
                 decoration: InputDecoration(
                   hintText: 'es. $autoScore',
-                  prefixIcon: const Icon(Icons.edit_note, color: AppTheme.ultraBallGold),
+                  prefixIcon: Icon(Icons.edit_note, color: AppTheme.ultraBallGold),
                   helperText: 'Modalità manuale attiva. Score calcolato: $autoScore',
-                  helperStyle: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
+                  helperStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted),
                 ),
               ),
             const SizedBox(height: 18),
 
             // 2. Numero di Partecipanti
-            const Text(
+            Text(
               'Numero di Partecipanti',
               style: TextStyle(
                 fontSize: 13,
@@ -190,7 +190,7 @@ class FinalStatsCard extends StatelessWidget {
             TextFormField(
               controller: participantsController,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'es. 16, 24, 32...',
                 prefixIcon: Icon(Icons.groups_outlined, color: AppTheme.pokemonBlueLight, size: 20),
               ),
@@ -217,7 +217,7 @@ class FinalStatsCard extends StatelessWidget {
             const SizedBox(height: 18),
 
             // 3. Posizione Finale
-            const Text(
+            Text(
               'Posizione Finale',
               style: TextStyle(
                 fontSize: 13,
@@ -228,7 +228,7 @@ class FinalStatsCard extends StatelessWidget {
             const SizedBox(height: 6),
             TextFormField(
               controller: placementController,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'es. 2° posto / Top 4',
                 prefixIcon: Icon(Icons.emoji_events, color: AppTheme.ultraBallGold, size: 20),
               ),
@@ -260,7 +260,7 @@ class FinalStatsCard extends StatelessWidget {
             const SizedBox(height: 18),
 
             // 3. Punti Ottenuti
-            const Text(
+            Text(
               'Punti Ottenuti (CP / Punti Fumetteria)',
               style: TextStyle(
                 fontSize: 13,
@@ -271,7 +271,7 @@ class FinalStatsCard extends StatelessWidget {
             const SizedBox(height: 6),
             TextFormField(
               controller: pointsController,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'es. 15 CP / 50 Punti Negozio',
                 prefixIcon: Icon(Icons.stars, color: AppTheme.pokemonBlueLight, size: 20),
               ),

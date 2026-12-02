@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:pokemon_gcc_tracker/main.dart';
+import 'package:pokemon_gcc_tracker/models/match_round.dart';
+import 'package:pokemon_gcc_tracker/models/tournament_report.dart';
+import 'package:pokemon_gcc_tracker/services/theme_controller.dart';
 import 'package:pokemon_gcc_tracker/widgets/deck_icons_row.dart';
+import 'package:pokemon_gcc_tracker/widgets/monthly_stats_card.dart';
 import 'package:pokemon_gcc_tracker/widgets/sprite_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(() {
+  setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    await initializeDateFormatting('it_IT', null);
+    await ThemeController.instance.setTheme(ThemeController.limitlessLightId);
   });
 
   testWidgets('Verifica che AuthGate mostri la schermata di login Google se non autenticato',
@@ -16,8 +23,84 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('Channel GCC Report'), findsOneWidget);
+    expect(find.text('Channel GCC'), findsOneWidget);
     expect(find.text('Accedi con Google'), findsOneWidget);
+  });
+
+  test('Verifica ThemeController cambio tra i 4 temi e persistenza locale', () async {
+    expect(ThemeController.availableThemes.length, 4);
+    expect(ThemeController.instance.currentThemeId, ThemeController.limitlessLightId);
+    expect(ThemeController.instance.palette.isLight, true);
+
+    await ThemeController.instance.setTheme(ThemeController.fuocoDarkId);
+    expect(ThemeController.instance.currentThemeId, ThemeController.fuocoDarkId);
+    expect(ThemeController.instance.palette.isLight, false);
+
+    await ThemeController.instance.setTheme(ThemeController.psicoDarkId);
+    expect(ThemeController.instance.currentThemeId, ThemeController.psicoDarkId);
+
+    await ThemeController.instance.setTheme(ThemeController.erbaDarkId);
+    expect(ThemeController.instance.currentThemeId, ThemeController.erbaDarkId);
+
+    // Verifica ripristino da SharedPreferences
+    await ThemeController.instance.applyRemoteTheme(ThemeController.limitlessLightId);
+    expect(ThemeController.instance.currentThemeId, ThemeController.limitlessLightId);
+  });
+
+  testWidgets('Verifica MonthlyStatsCard filtraggio mensile e cambio mese',
+      (WidgetTester tester) async {
+    final now = DateTime.now();
+    final prevMonth = DateTime(now.year, now.month - 1, 15);
+    final reports = [
+      TournamentReport(
+        id: 'r1',
+        eventDate: DateTime(now.year, now.month, 5),
+        eventType: 'League Challenge',
+        deckUsed: 'Dragapult ex',
+        roundsCount: 3,
+        rounds: [
+          MatchRound(roundNumber: 1, outcome: MatchOutcome.win),
+          MatchRound(roundNumber: 2, outcome: MatchOutcome.win),
+          MatchRound(roundNumber: 3, outcome: MatchOutcome.loss),
+        ],
+      ),
+      TournamentReport(
+        id: 'r2',
+        eventDate: prevMonth,
+        eventType: 'League Cup',
+        deckUsed: 'Charizard ex',
+        roundsCount: 4,
+        rounds: [
+          MatchRound(roundNumber: 1, outcome: MatchOutcome.win),
+          MatchRound(roundNumber: 2, outcome: MatchOutcome.win),
+          MatchRound(roundNumber: 3, outcome: MatchOutcome.win),
+          MatchRound(roundNumber: 4, outcome: MatchOutcome.win),
+        ],
+      ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MonthlyStatsCard(reports: reports),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Statistiche Mensili'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('2-1-0'), findsOneWidget);
+    expect(find.text('67%'), findsOneWidget);
+    expect(find.text('Dragapult ex'), findsOneWidget);
+
+    // Naviga al mese precedente
+    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('4-0-0'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('Charizard ex'), findsOneWidget);
   });
 
   testWidgets('Verifica DeckIconsRow con 0, 1 e 2 miniature trasparenti',
@@ -58,8 +141,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    // Verifica schermata iniziale: Storico Tornei con titolo Channel GCC Report
-    expect(find.text('Channel GCC Report'), findsOneWidget);
+    // Verifica schermata iniziale: Storico Tornei con titolo Channel GCC
+    expect(find.text('Channel GCC'), findsOneWidget);
+    expect(find.text('Chiaro'), findsOneWidget);
 
     // Verifica presenza della barra azioni rapide Mazzi e Location
     expect(find.text('Mazzi'), findsOneWidget);

@@ -94,12 +94,12 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
         backgroundColor: AppTheme.darkSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppTheme.darkBorder),
+          side: BorderSide(color: AppTheme.darkBorder),
         ),
-        title: const Text('Elimina Mazzo', style: TextStyle(color: AppTheme.textPrimary)),
+        title: Text('Elimina Mazzo', style: TextStyle(color: AppTheme.textPrimary)),
         content: Text(
           'Sei sicuro di voler eliminare "${deck.name}"?',
-          style: const TextStyle(color: AppTheme.textSecondary),
+          style: TextStyle(color: AppTheme.textSecondary),
         ),
         actions: [
           TextButton(
@@ -171,8 +171,8 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
       useSafeArea: true,
       backgroundColor: AppTheme.darkSurface,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
         side: BorderSide(color: AppTheme.darkBorder, width: 1.2),
       ),
       builder: (ctx) {
@@ -270,7 +270,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                           Expanded(
                             child: Text(
                               existing != null ? 'Modifica Mazzo' : 'Nuovo Mazzo',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
                                 color: AppTheme.textPrimary,
@@ -310,9 +310,9 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.auto_awesome, size: 16, color: AppTheme.ultraBallGold),
+                                Icon(Icons.auto_awesome, size: 16, color: AppTheme.ultraBallGold),
                                 const SizedBox(width: 6),
-                                const Expanded(
+                                Expanded(
                                   child: Text(
                                     'Miniature Mazzo (max 2)',
                                     style: TextStyle(
@@ -323,7 +323,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                                   ),
                                 ),
                                 if (isDetectingIcons)
-                                  const Row(
+                                  Row(
                                     children: [
                                       SizedBox(
                                         width: 14,
@@ -333,7 +333,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                                           color: AppTheme.ultraBallGold,
                                         ),
                                       ),
-                                      SizedBox(width: 6),
+                                      const SizedBox(width: 6),
                                       Text(
                                         'Rilevo...',
                                         style: TextStyle(fontSize: 11, color: AppTheme.ultraBallGold),
@@ -348,8 +348,8 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                     ),
                                     onPressed: () => runAutoDetect(overwriteExisting: true),
-                                    icon: const Icon(Icons.refresh_rounded, size: 14, color: AppTheme.ultraBallGold),
-                                    label: const Text(
+                                    icon: Icon(Icons.refresh_rounded, size: 14, color: AppTheme.ultraBallGold),
+                                    label: Text(
                                       'Rileva da lista',
                                       style: TextStyle(fontSize: 11, color: AppTheme.ultraBallGold),
                                     ),
@@ -357,7 +357,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                               ],
                             ),
                             const SizedBox(height: 4),
-                            const Text(
+                            Text(
                               'Tocca uno slot per cercare Pokémon o carte Strumento stile Limitless.',
                               style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                             ),
@@ -396,7 +396,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
+                          Text(
                             'Lista Mazzo (Formato PTCG / Limitless)',
                             style: TextStyle(
                               fontSize: 13,
@@ -425,7 +425,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                         controller: listController,
                         maxLines: 8,
                         minLines: 4,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 12,
                           color: AppTheme.textPrimary,
@@ -535,7 +535,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                 width: 32,
                 height: 32,
                 alignment: Alignment.center,
-                child: const Icon(Icons.add_photo_alternate_outlined, size: 20, color: AppTheme.ultraBallGold),
+                child: Icon(Icons.add_photo_alternate_outlined, size: 20, color: AppTheme.ultraBallGold),
               ),
             const SizedBox(width: 8),
             Expanded(
@@ -546,7 +546,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: AppTheme.textPrimary,
@@ -556,7 +556,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                     hasImage ? 'Tocca per cambiare' : 'Cerca carta',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary),
+                    style: TextStyle(fontSize: 10, color: AppTheme.textSecondary),
                   ),
                 ],
               ),
@@ -565,8 +565,8 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
               InkWell(
                 onTap: onClear,
                 borderRadius: BorderRadius.circular(12),
-                child: const Padding(
-                  padding: EdgeInsets.all(2.0),
+                child: Padding(
+                  padding: const EdgeInsets.all(2.0),
                   child: Icon(Icons.close, size: 15, color: AppTheme.textMuted),
                 ),
               ),
@@ -583,7 +583,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
         title: const Text('I Miei Mazzi'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_outline_rounded, color: AppTheme.ultraBallGold, size: 28),
+            icon: Icon(Icons.add_circle_outline_rounded, color: AppTheme.ultraBallGold, size: 28),
             tooltip: 'Aggiungi Mazzo',
             onPressed: () => _openDeckDialog(),
           ),
@@ -628,14 +628,14 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                 color: AppTheme.ultraBallGold.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.style_rounded,
                 size: 56,
                 color: AppTheme.ultraBallGold,
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Nessun Mazzo Salvato',
               style: TextStyle(
                 fontSize: 18,
@@ -644,7 +644,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Aggiungi i tuoi mazzi con titolo e decklist per rilevare automaticamente le miniature e selezionarli nei report!',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, color: AppTheme.textSecondary),
@@ -653,7 +653,9 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.ultraBallGold,
-                foregroundColor: const Color(0xFF0F172A),
+                foregroundColor: ThemeData.estimateBrightnessForColor(AppTheme.ultraBallGold) == Brightness.dark
+                    ? Colors.white
+                    : const Color(0xFF0F172A),
               ),
               onPressed: () => _openDeckDialog(),
               icon: const Icon(Icons.add),
@@ -699,21 +701,21 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                 hasDecklist
                     ? (totalCards > 0 ? '$totalCards carte' : '${deck.linesCount} righe lista')
                     : 'Lista non inserita',
-                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
               ),
               const SizedBox(width: 8),
-              Text('• $dateStr', style: const TextStyle(color: AppTheme.textMuted, fontSize: 12)),
+              Text('• $dateStr', style: TextStyle(color: AppTheme.textMuted, fontSize: 12)),
             ],
           ),
         ),
         trailing: IconButton(
-          icon: const Icon(Icons.copy_rounded, color: AppTheme.ultraBallGold, size: 22),
+          icon: Icon(Icons.copy_rounded, color: AppTheme.ultraBallGold, size: 22),
           tooltip: 'Copia Lista Mazzo',
           onPressed: () => _copyDecklist(deck),
         ),
         childrenPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         children: [
-          const Divider(color: AppTheme.darkBorder),
+          Divider(color: AppTheme.darkBorder),
           if (hasDecklist) ...[
             Container(
               width: double.infinity,
@@ -725,7 +727,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
               ),
               child: SelectableText(
                 deck.decklist,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'monospace',
                   fontSize: 12,
                   color: AppTheme.textPrimary,
@@ -743,7 +745,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                 label: const Text('Copia Lista'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppTheme.ultraBallGold,
-                  side: const BorderSide(color: AppTheme.ultraBallGold),
+                  side: BorderSide(color: AppTheme.ultraBallGold),
                 ),
                 onPressed: () => _copyDecklist(deck),
               ),

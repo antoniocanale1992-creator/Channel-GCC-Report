@@ -47,16 +47,16 @@ class _AuthGateState extends State<AuthGate> {
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
+          return Scaffold(
             backgroundColor: AppTheme.darkBackground,
             body: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  PokemonTcgBadge(size: 64),
-                  SizedBox(height: 20),
+                  const PokemonTcgBadge(size: 64),
+                  const SizedBox(height: 20),
                   CircularProgressIndicator(color: AppTheme.ultraBallGold),
-                  SizedBox(height: 12),
+                  const SizedBox(height: 12),
                   Text(
                     'Verifica sessione in corso...',
                     style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
@@ -140,8 +140,8 @@ class _GoogleLoginScreenState extends State<GoogleLoginScreen> {
                   children: [
                     const PokemonTcgBadge(size: 78),
                     const SizedBox(height: 18),
-                    const Text(
-                      'Channel GCC Report',
+                    Text(
+                      'Channel GCC',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 26,
@@ -160,7 +160,7 @@ class _GoogleLoginScreenState extends State<GoogleLoginScreen> {
                           color: AppTheme.ultraBallGold.withValues(alpha: 0.45),
                         ),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Pokémon TCG Local Tracker',
                         style: TextStyle(
                           fontSize: 12,
@@ -177,7 +177,7 @@ class _GoogleLoginScreenState extends State<GoogleLoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const Text(
+                            Text(
                               'Accedi per iniziare',
                               textAlign: TextAlign.center,
                               style: TextStyle(
@@ -187,7 +187,7 @@ class _GoogleLoginScreenState extends State<GoogleLoginScreen> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            const Text(
+                            Text(
                               'Collega il tuo account Google per salvare in sicurezza tornei, mazzi, miniature e considerazioni su tutti i tuoi dispositivi.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
@@ -294,7 +294,7 @@ class _GoogleLoginScreenState extends State<GoogleLoginScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    const Text(
+                    Text(
                       'Powered By Antonio Canale - BETA',
                       style: TextStyle(
                         fontSize: 12,
@@ -306,8 +306,8 @@ class _GoogleLoginScreenState extends State<GoogleLoginScreen> {
                     InkWell(
                       onTap: () => PrivacyPolicyDialog.show(context),
                       borderRadius: BorderRadius.circular(6),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         child: Text(
                           'Privacy Policy & Note Legali Store',
                           style: TextStyle(
@@ -343,7 +343,7 @@ class _GoogleLoginScreenState extends State<GoogleLoginScreen> {
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               color: AppTheme.textPrimary,
               fontWeight: FontWeight.w500,

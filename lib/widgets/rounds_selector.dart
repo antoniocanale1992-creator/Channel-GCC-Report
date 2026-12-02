@@ -28,14 +28,14 @@ class RoundsSelector extends StatelessWidget {
                     color: AppTheme.ultraBallGold.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.format_list_numbered,
                     color: AppTheme.ultraBallGold,
                     size: 22,
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -47,7 +47,7 @@ class RoundsSelector extends StatelessWidget {
                           color: AppTheme.textPrimary,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         'Seleziona da 1 a 8 turni per generare i match',
                         style: TextStyle(
@@ -68,15 +68,15 @@ class RoundsSelector extends StatelessWidget {
               initialValue: selectedRounds,
               decoration: InputDecoration(
                 labelText: 'Numero di Turni',
-                prefixIcon: const Icon(Icons.sports_esports_outlined, color: AppTheme.pokemonBlueLight),
+                prefixIcon: Icon(Icons.sports_esports_outlined, color: AppTheme.pokemonBlueLight),
                 helperText: selectedRounds <= 3
                     ? 'Formato veloce (Torneo serale)'
                     : (selectedRounds <= 5 ? 'Formato standard Local (16-32 giocatori)' : 'Formato esteso / League Cup'),
-                helperStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
+                helperStyle: TextStyle(color: AppTheme.textMuted, fontSize: 11),
               ),
               dropdownColor: AppTheme.darkSurface,
-              icon: const Icon(Icons.arrow_drop_down, color: AppTheme.pokemonBlueLight),
-              style: const TextStyle(
+              icon: Icon(Icons.arrow_drop_down, color: AppTheme.pokemonBlueLight),
+              style: TextStyle(
                 color: AppTheme.textPrimary,
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
@@ -97,7 +97,7 @@ class RoundsSelector extends StatelessWidget {
                         ),
                         child: Text(
                           '$roundNum',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppTheme.pokemonBlueLight,
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
@@ -107,7 +107,7 @@ class RoundsSelector extends StatelessWidget {
                       const SizedBox(width: 12),
                       Text(
                         roundNum == 1 ? '1 Turno' : '$roundNum Turni',
-                        style: const TextStyle(color: AppTheme.textPrimary),
+                        style: TextStyle(color: AppTheme.textPrimary),
                       ),
                     ],
                   ),

@@ -22,7 +22,7 @@ class DeckEmblemBadge extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(9),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
@@ -82,7 +82,7 @@ class DeckEmblemBadge extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   '#$index',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppTheme.ultraBallGold,
                     fontSize: 15,
                     fontWeight: FontWeight.w900,

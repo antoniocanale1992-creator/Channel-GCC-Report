@@ -31,14 +31,14 @@ class RetrospectiveCard extends StatelessWidget {
                     color: AppTheme.pokemonBlueLight.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.psychology_outlined,
                     color: AppTheme.pokemonBlueLight,
                     size: 22,
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -50,7 +50,7 @@ class RetrospectiveCard extends StatelessWidget {
                           color: AppTheme.textPrimary,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         'Analizza le partite per migliorare nei prossimi tornei',
                         style: TextStyle(
@@ -88,7 +88,7 @@ class RetrospectiveCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Punti di forza del mazzo, combo vincenti, buone partenze, sinergie efficaci...',
               style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
             ),
@@ -133,7 +133,7 @@ class RetrospectiveCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Errori di gioco (misplay), carte morte in mano, cambi da fare nella decklist...',
               style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
             ),

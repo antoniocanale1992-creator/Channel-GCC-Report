@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../services/kill_switch_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/tcg_playmat_background.dart';
@@ -67,7 +67,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                         ),
                       ],
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.build_circle_outlined,
                       size: 48,
                       color: AppTheme.ultraBallGold,
@@ -76,7 +76,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                   const SizedBox(height: 24),
 
                   // Titolo
-                  const Text(
+                  Text(
                     'Manutenzione in Corso',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -101,7 +101,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                           ? widget.message
                           : 'I server sono attualmente in aggiornamento tecnico per migliorare le funzionalità del tracciatore. Riprova tra qualche minuto.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         height: 1.5,
                         color: AppTheme.textSecondary,
@@ -116,7 +116,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.ultraBallGold,
-                        foregroundColor: const Color(0xFF0F172A),
+                        foregroundColor: AppTheme.onPrimary,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -139,8 +139,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                   const SizedBox(height: 20),
 
                   // Tag informativo
-                  const Text(
-                    'Pokémon TCG Local Tracker • Sistema di Protezione Remoto',
+                  Text(
+                    'Channel GCC • Sistema di Protezione Remoto',
                     style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
                     textAlign: TextAlign.center,
                   ),

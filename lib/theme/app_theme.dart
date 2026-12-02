@@ -1,87 +1,115 @@
 import 'package:flutter/material.dart';
+import '../services/theme_controller.dart';
 
-/// Tema grafico moderno e distintivo ispirato al GCC Pokémon (Playmat Arena)
+/// Tema grafico dinamico Material 3 per Channel GCC (4 palette Energia Pokémon)
 class AppTheme {
-  // Colori Brand & Pokémon TCG (Caldi, Energetici, NO Blu Notte!)
-  static const Color pokemonBlue = Color(0xFFE11D48); // Poké-Red Crimson
-  static const Color pokemonBlueLight = Color(0xFFF59E0B); // Ultra Ball Gold
-  static const Color ultraBallGold = Color(0xFFF59E0B); // Oro Ultra Ball
-  static const Color ultraBallGoldLight = Color(0xFFFBBF24); // Oro Chiaro
-  static const Color pokedexRed = Color(0xFFE11D48); // Rosso Pokédex
+  static AppThemePalette get _p => ThemeController.instance.palette;
+  static bool get isLight => _p.isLight;
 
-  // Colori Risultati (W / L / D)
-  static const Color winGreen = Color(0xFF16A34A);      // Energia Erba / Vittoria
+  // Colori dinamici legati al tema attivo
+  static Color get pokemonBlue => _p.secondary;
+  static Color get pokemonBlueLight => _p.primary;
+  static Color get ultraBallGold => _p.primary;
+  static Color get ultraBallGoldLight => _p.primaryLight;
+  static Color get pokedexRed => const Color(0xFFE3350D);
+  static Color get onPrimary => _p.onPrimary;
+
+  // Colori Risultati (W / L / D) — costanti per compatibilità test e badge ad alto contrasto
+  static const Color winGreen = Color(0xFF16A34A);
   static const Color winGreenLight = Color(0xFF22C55E);
-  static const Color lossRed = Color(0xFFDC2626);       // Energia Fuoco / Sconfitta
+  static const Color lossRed = Color(0xFFDC2626);
   static const Color lossRedLight = Color(0xFFEF4444);
-  static const Color drawYellow = Color(0xFFD97706);    // Energia Lampo / Pareggio
+  static const Color drawYellow = Color(0xFFD97706);
   static const Color drawYellowLight = Color(0xFFFBBF24);
 
-  // Sfondi e Superfici Slate (#0F172A come colore principale)
-  static const Color darkBackground = Color(0xFF0F172A); // Slate 900 - Colore Principale
-  static const Color darkBackgroundDeep = Color(0xFF090D16); // Slate 950 Deep
-  static const Color darkSurface = Color(0xFF1E293B);    // Slate 800 Surface
-  static const Color darkCard = Color(0xFF1E293B);       // Slate 800 Card
-  static const Color darkCardElevated = Color(0xFF263349); // Slate 750
-  static const Color darkBorder = Color(0xFF334155);     // Slate 700 Border
-  static const Color inputFill = Color(0xFF0B1120);      // Slate 950 Recessed Input
-  static const Color textPrimary = Color(0xFFF8FAFC);    // Slate 50 Ultra Crisp White
-  static const Color textSecondary = Color(0xFF94A3B8);  // Slate 400 Readable Subtext
-  static const Color textMuted = Color(0xFF64748B);      // Slate 500
+  // Sfondi, Superfici e Testi dinamici
+  static Color get darkBackground => _p.background;
+  static Color get darkBackgroundDeep => _p.backgroundDeep;
+  static Color get darkSurface => _p.surface;
+  static Color get darkCard => _p.card;
+  static Color get darkCardElevated => _p.cardElevated;
+  static Color get darkBorder => _p.border;
+  static Color get inputFill => _p.inputFill;
+  static Color get textPrimary => _p.textPrimary;
+  static Color get textSecondary => _p.textSecondary;
+  static Color get textMuted => _p.textMuted;
 
-  /// Tema Ufficiale Warm Titanium TCG Collector
-  static ThemeData get darkTheme {
-    final base = ThemeData.dark(useMaterial3: true);
+  /// Garantisce alto contrasto per badge W/L/D su sfondo chiaro o scuro
+  static Color readableBadgeColor(Color color) {
+    if (isLight && color == drawYellowLight) {
+      return const Color(0xFFB45309); // Amber 700 leggibile su #FFFFFF
+    }
+    if (isLight && color == winGreenLight) {
+      return const Color(0xFF15803D); // Green 700 leggibile su #FFFFFF
+    }
+    if (isLight && color == lossRedLight) {
+      return const Color(0xFFDC2626); // Red 600
+    }
+    return color;
+  }
+
+  static ThemeData get darkTheme => buildTheme(_p);
+
+  /// Costruisce il ThemeData Material 3 completo per la palette selezionata
+  static ThemeData buildTheme(AppThemePalette p) {
+    final base = p.isLight
+        ? ThemeData.light(useMaterial3: true)
+        : ThemeData.dark(useMaterial3: true);
+
     return base.copyWith(
-      scaffoldBackgroundColor: darkBackground,
-      colorScheme: const ColorScheme.dark(
-        primary: ultraBallGold,
-        secondary: pokedexRed,
-        surface: darkSurface,
-        error: lossRedLight,
-        onPrimary: Color(0xFF0F172A),
+      scaffoldBackgroundColor: p.background,
+      colorScheme: ColorScheme(
+        brightness: p.brightness,
+        primary: p.primary,
+        onPrimary: p.onPrimary,
+        secondary: p.secondary,
         onSecondary: Colors.white,
-        onSurface: textPrimary,
+        error: lossRedLight,
+        onError: Colors.white,
+        surface: p.surface,
+        onSurface: p.textPrimary,
       ),
       cardTheme: CardThemeData(
-        color: darkCard,
-        elevation: 3,
-        shadowColor: Colors.black.withValues(alpha: 0.35),
+        color: p.card,
+        elevation: p.isLight ? 1.5 : 3,
+        shadowColor: Colors.black.withValues(alpha: p.isLight ? 0.06 : 0.35),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: darkBorder, width: 1.4),
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: p.border, width: 1.2),
         ),
-        margin: const EdgeInsets.symmetric(vertical: 8),
+        margin: const EdgeInsets.symmetric(vertical: 6),
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.transparent,
-        foregroundColor: textPrimary,
+      appBarTheme: AppBarTheme(
+        backgroundColor: p.isLight ? p.surface : Colors.transparent,
+        foregroundColor: p.textPrimary,
         elevation: 0,
-        centerTitle: true,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
         titleTextStyle: TextStyle(
           fontSize: 19,
-          fontWeight: FontWeight.bold,
-          color: textPrimary,
-          letterSpacing: 0.3,
+          fontWeight: FontWeight.w800,
+          color: p.textPrimary,
+          letterSpacing: 0.2,
         ),
       ),
+      dividerColor: p.border,
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: inputFill,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        hintStyle: const TextStyle(color: textMuted, fontSize: 14),
-        labelStyle: const TextStyle(color: textSecondary, fontSize: 14),
+        fillColor: p.inputFill,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        hintStyle: TextStyle(color: p.textMuted, fontSize: 13),
+        labelStyle: TextStyle(color: p.textSecondary, fontSize: 13),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: darkBorder),
+          borderSide: BorderSide(color: p.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: darkBorder),
+          borderSide: BorderSide(color: p.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: ultraBallGold, width: 2.0),
+          borderSide: BorderSide(color: p.primary, width: 1.8),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -90,29 +118,29 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: ultraBallGold,
-          foregroundColor: const Color(0xFF0F172A),
-          elevation: 4,
-          shadowColor: ultraBallGold.withValues(alpha: 0.4),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          backgroundColor: p.primary,
+          foregroundColor: p.onPrimary,
+          elevation: p.isLight ? 1 : 3,
+          shadowColor: p.primary.withValues(alpha: 0.3),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
           ),
           textStyle: const TextStyle(
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: FontWeight.bold,
-            letterSpacing: 0.5,
+            letterSpacing: 0.3,
           ),
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: darkSurface,
-        selectedColor: ultraBallGold,
+        backgroundColor: p.cardElevated,
+        selectedColor: p.primary,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
-          side: const BorderSide(color: darkBorder),
+          side: BorderSide(color: p.border),
         ),
-        labelStyle: const TextStyle(color: textPrimary, fontSize: 13),
+        labelStyle: TextStyle(color: p.textPrimary, fontSize: 12),
       ),
     );
   }

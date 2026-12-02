@@ -7,6 +7,7 @@ import '../models/location_model.dart';
 import '../models/tournament_report.dart';
 import 'auth_service.dart';
 import 'storage_service.dart';
+import 'theme_controller.dart';
 
 enum SyncStatus { idle, syncing, success, error }
 
@@ -24,6 +25,7 @@ class SyncService {
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _torneiSub;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _mazziSub;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _locationsSub;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _userProfileSub;
   String? _activeRealtimeUid;
   bool _persistenceConfigured = false;
 
@@ -89,6 +91,16 @@ class SyncService {
     try {
       final userDocRef = FirebaseFirestore.instance.collection('users').doc(uid);
 
+      _userProfileSub = userDocRef.snapshots().listen(
+        (doc) async {
+          final data = doc.data();
+          if (data != null && data['themeId'] is String) {
+            await ThemeController.instance.applyRemoteTheme(data['themeId'] as String);
+          }
+        },
+        onError: (e) => debugPrint('Realtime user profile listener error: $e'),
+      );
+
       _torneiSub = userDocRef.collection('tornei').snapshots().listen(
         (snap) async {
           final items = <TournamentReport>[];
@@ -144,9 +156,11 @@ class SyncService {
     await _torneiSub?.cancel();
     await _mazziSub?.cancel();
     await _locationsSub?.cancel();
+    await _userProfileSub?.cancel();
     _torneiSub = null;
     _mazziSub = null;
     _locationsSub = null;
+    _userProfileSub = null;
   }
 
   /// Push automatico non bloccante (offline-tolerant) per un singolo torneo

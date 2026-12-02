@@ -63,12 +63,12 @@ class _LocationManagerScreenState extends State<LocationManagerScreen> {
         backgroundColor: AppTheme.darkSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppTheme.darkBorder),
+          side: BorderSide(color: AppTheme.darkBorder),
         ),
-        title: const Text('Elimina Location', style: TextStyle(color: AppTheme.textPrimary)),
+        title: Text('Elimina Location', style: TextStyle(color: AppTheme.textPrimary)),
         content: Text(
           'Sei sicuro di voler eliminare "${location.name}"?',
-          style: const TextStyle(color: AppTheme.textSecondary),
+          style: TextStyle(color: AppTheme.textSecondary),
         ),
         actions: [
           TextButton(
@@ -143,8 +143,8 @@ class _LocationManagerScreenState extends State<LocationManagerScreen> {
       useSafeArea: true,
       backgroundColor: AppTheme.darkSurface,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
         side: BorderSide(color: AppTheme.darkBorder, width: 1.2),
       ),
       builder: (ctx) {
@@ -177,11 +177,11 @@ class _LocationManagerScreenState extends State<LocationManagerScreen> {
                       ),
                       Row(
                         children: [
-                          const Icon(Icons.storefront_rounded, color: AppTheme.ultraBallGold, size: 22),
+                          Icon(Icons.storefront_rounded, color: AppTheme.ultraBallGold, size: 22),
                           const SizedBox(width: 8),
                           Text(
                             existing != null ? 'Modifica Location' : 'Nuova Location',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                               color: AppTheme.textPrimary,
@@ -255,7 +255,9 @@ class _LocationManagerScreenState extends State<LocationManagerScreen> {
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.ultraBallGold,
-                          foregroundColor: const Color(0xFF0F172A),
+                          foregroundColor: ThemeData.estimateBrightnessForColor(AppTheme.ultraBallGold) == Brightness.dark
+                              ? Colors.white
+                              : const Color(0xFF0F172A),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
                         onPressed: () async {
@@ -301,7 +303,7 @@ class _LocationManagerScreenState extends State<LocationManagerScreen> {
         title: const Text('Location'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_outline_rounded, color: AppTheme.ultraBallGold, size: 28),
+            icon: Icon(Icons.add_circle_outline_rounded, color: AppTheme.ultraBallGold, size: 28),
             tooltip: 'Aggiungi Location',
             onPressed: () => _openLocationDialog(),
           ),
@@ -346,14 +348,14 @@ class _LocationManagerScreenState extends State<LocationManagerScreen> {
                 color: AppTheme.ultraBallGold.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.storefront_rounded,
                 size: 56,
                 color: AppTheme.ultraBallGold,
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Nessuna Location Salvata',
               style: TextStyle(
                 fontSize: 18,
@@ -362,7 +364,7 @@ class _LocationManagerScreenState extends State<LocationManagerScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Aggiungi le fumetterie e i negozi in cui giochi abitualmente per ritrovarli subito compilando i report torneo!',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, color: AppTheme.textSecondary),
@@ -371,7 +373,9 @@ class _LocationManagerScreenState extends State<LocationManagerScreen> {
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.ultraBallGold,
-                foregroundColor: const Color(0xFF0F172A),
+                foregroundColor: ThemeData.estimateBrightnessForColor(AppTheme.ultraBallGold) == Brightness.dark
+                    ? Colors.white
+                    : const Color(0xFF0F172A),
               ),
               onPressed: () => _openLocationDialog(),
               icon: const Icon(Icons.add),
@@ -400,7 +404,7 @@ class _LocationManagerScreenState extends State<LocationManagerScreen> {
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: AppTheme.pokedexRed.withValues(alpha: 0.3)),
                   ),
-                  child: const Icon(Icons.storefront_rounded, color: AppTheme.pokedexRed, size: 20),
+                  child: Icon(Icons.storefront_rounded, color: AppTheme.pokedexRed, size: 20),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -420,7 +424,7 @@ class _LocationManagerScreenState extends State<LocationManagerScreen> {
                         ),
                         child: Text(
                           loc.type,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: AppTheme.ultraBallGold,
@@ -462,7 +466,7 @@ class _LocationManagerScreenState extends State<LocationManagerScreen> {
                       Expanded(
                         child: Text(
                           loc.address,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             color: AppTheme.textPrimary,
                             decoration: TextDecoration.underline,
@@ -471,7 +475,7 @@ class _LocationManagerScreenState extends State<LocationManagerScreen> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      const Icon(Icons.open_in_new, size: 14, color: AppTheme.textMuted),
+                      Icon(Icons.open_in_new, size: 14, color: AppTheme.textMuted),
                     ],
                   ),
                 ),
@@ -482,12 +486,12 @@ class _LocationManagerScreenState extends State<LocationManagerScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.notes_rounded, size: 16, color: AppTheme.textMuted),
+                  Icon(Icons.notes_rounded, size: 16, color: AppTheme.textMuted),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       loc.notes,
-                      style: const TextStyle(fontSize: 12, color: AppTheme.textMuted, fontStyle: FontStyle.italic),
+                      style: TextStyle(fontSize: 12, color: AppTheme.textMuted, fontStyle: FontStyle.italic),
                     ),
                   ),
                 ],

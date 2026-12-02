@@ -60,14 +60,22 @@ class TournamentInfoCard extends StatelessWidget {
       lastDate: DateTime(2035),
       locale: const Locale('it', 'IT'),
       builder: (context, child) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: AppTheme.pokemonBlueLight,
-              onPrimary: Colors.white,
-              surface: AppTheme.darkSurface,
-              onSurface: AppTheme.textPrimary,
-            ),
+            colorScheme: isDark
+                ? ColorScheme.dark(
+                    primary: AppTheme.pokemonBlueLight,
+                    onPrimary: Colors.white,
+                    surface: AppTheme.darkSurface,
+                    onSurface: AppTheme.textPrimary,
+                  )
+                : ColorScheme.light(
+                    primary: AppTheme.pokemonBlueLight,
+                    onPrimary: Colors.white,
+                    surface: AppTheme.darkSurface,
+                    onSurface: AppTheme.textPrimary,
+                  ),
           ),
           child: child!,
         );
@@ -100,14 +108,14 @@ class TournamentInfoCard extends StatelessWidget {
                     color: AppTheme.pokemonBlue.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.event_note,
                     color: AppTheme.pokemonBlueLight,
                     size: 22,
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Text(
+                Text(
                   'Info Torneo',
                   style: TextStyle(
                     fontSize: 18,
@@ -120,7 +128,7 @@ class TournamentInfoCard extends StatelessWidget {
             const SizedBox(height: 18),
 
             // 1. Data dell'Evento
-            const Text(
+            Text(
               "Data dell'evento",
               style: TextStyle(
                 fontSize: 13,
@@ -141,7 +149,7 @@ class TournamentInfoCard extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.calendar_month,
                       color: AppTheme.pokemonBlueLight,
                       size: 20,
@@ -150,7 +158,7 @@ class TournamentInfoCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         capitalizedDate,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
                           color: AppTheme.textPrimary,
@@ -163,7 +171,7 @@ class TournamentInfoCard extends StatelessWidget {
                         color: AppTheme.darkBorder.withValues(alpha: 0.5),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Cambia',
                         style: TextStyle(
                           fontSize: 12,
@@ -178,7 +186,7 @@ class TournamentInfoCard extends StatelessWidget {
             const SizedBox(height: 18),
 
             // 2. Tipo di Evento
-            const Text(
+            Text(
               'Tipo di Evento',
               style: TextStyle(
                 fontSize: 13,
@@ -189,7 +197,7 @@ class TournamentInfoCard extends StatelessWidget {
             const SizedBox(height: 6),
             TextFormField(
               controller: eventTypeController,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'es. League Challenge, Torneo Amatoriale...',
                 prefixIcon: Icon(Icons.emoji_events_outlined, color: AppTheme.ultraBallGold, size: 20),
               ),
@@ -223,7 +231,7 @@ class TournamentInfoCard extends StatelessWidget {
             const SizedBox(height: 18),
 
             // Location (Fumetteria / Luogo dell'evento)
-            const Text(
+            Text(
               'Location (Fumetteria / Negozio)',
               style: TextStyle(
                 fontSize: 13,
@@ -234,7 +242,7 @@ class TournamentInfoCard extends StatelessWidget {
             const SizedBox(height: 6),
             if (savedLocations.isNotEmpty) ...[
               DropdownButtonFormField<String>(
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Seleziona da "Le Mie Location"',
                   prefixIcon: Icon(Icons.storefront, color: AppTheme.pokemonBlueLight, size: 20),
                 ),
@@ -255,7 +263,7 @@ class TournamentInfoCard extends StatelessWidget {
             ],
             TextFormField(
               controller: locationController,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'es. Fumetteria Il Covo, Games Academy, Lega Roma...',
                 prefixIcon: Icon(Icons.edit_location_alt_outlined, color: AppTheme.pokemonBlueLight, size: 20),
               ),
@@ -263,7 +271,7 @@ class TournamentInfoCard extends StatelessWidget {
             const SizedBox(height: 18),
 
             // 3. Mazzo Utilizzato
-            const Text(
+            Text(
               'Mazzo Utilizzato',
               style: TextStyle(
                 fontSize: 13,
@@ -274,7 +282,7 @@ class TournamentInfoCard extends StatelessWidget {
             const SizedBox(height: 6),
             if (savedDecks.isNotEmpty) ...[
               DropdownButtonFormField<String>(
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Seleziona da "I Miei Mazzi"',
                   prefixIcon: Icon(Icons.style_rounded, color: AppTheme.ultraBallGold, size: 20),
                 ),
@@ -308,7 +316,7 @@ class TournamentInfoCard extends StatelessWidget {
             ],
             TextFormField(
               controller: deckUsedController,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'es. Charizard ex / Pidgeot ex',
                 prefixIcon: Icon(Icons.style_outlined, color: AppTheme.pokemonBlueLight, size: 20),
               ),

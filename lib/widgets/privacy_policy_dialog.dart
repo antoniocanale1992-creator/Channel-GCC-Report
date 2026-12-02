@@ -18,12 +18,12 @@ class PrivacyPolicyDialog extends StatelessWidget {
       backgroundColor: AppTheme.darkSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppTheme.darkBorder, width: 1.2),
+        side: BorderSide(color: AppTheme.darkBorder, width: 1.2),
       ),
-      title: const Row(
+      title: Row(
         children: [
           Icon(Icons.policy_outlined, color: AppTheme.ultraBallGold, size: 24),
-          SizedBox(width: 10),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               'Privacy & Note Legali',
@@ -50,7 +50,7 @@ class PrivacyPolicyDialog extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: AppTheme.ultraBallGold.withValues(alpha: 0.3)),
                 ),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -61,10 +61,10 @@ class PrivacyPolicyDialog extends StatelessWidget {
                         color: AppTheme.ultraBallGold,
                       ),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
                       'Pokémon e Pokémon Gioco di Carte Collezionabili (GCC/TCG) sono marchi di Nintendo, Creatures Inc. e Game Freak Inc.\n'
-                      'Channel GCC Report è un\'applicazione amatoriale indipendente senza fini commerciali, non affiliata, autorizzata o sponsorizzata da The Pokémon Company o Nintendo.',
+                      'Channel GCC è un\'applicazione amatoriale indipendente senza fini commerciali, non affiliata, autorizzata o sponsorizzata da The Pokémon Company o Nintendo.',
                       style: TextStyle(fontSize: 12, color: AppTheme.textPrimary, height: 1.4),
                     ),
                   ],
@@ -102,9 +102,9 @@ class PrivacyPolicyDialog extends StatelessWidget {
               ),
 
               const SizedBox(height: 8),
-              const Center(
+              Center(
                 child: Text(
-                  'Sviluppato da Antonio Canale\nVersione 1.4.0 (PWA & Cloud) - Channel GCC Report',
+                  'Sviluppato da Antonio Canale\nVersione 1.5.0 (PWA & Cloud) - Channel GCC',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
                 ),
@@ -117,7 +117,7 @@ class PrivacyPolicyDialog extends StatelessWidget {
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppTheme.ultraBallGold,
-            foregroundColor: const Color(0xFF0F172A),
+            foregroundColor: AppTheme.onPrimary,
           ),
           onPressed: () => Navigator.pop(context),
           child: const Text('Ho Capito'),
@@ -131,7 +131,7 @@ class PrivacyPolicyDialog extends StatelessWidget {
       padding: const EdgeInsets.only(top: 10.0, bottom: 4.0),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.bold,
           color: AppTheme.ultraBallGold,
@@ -143,7 +143,7 @@ class PrivacyPolicyDialog extends StatelessWidget {
   Widget _buildSectionBody(String body) {
     return Text(
       body,
-      style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary, height: 1.35),
+      style: TextStyle(fontSize: 12, color: AppTheme.textSecondary, height: 1.35),
     );
   }
 }

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/export_service.dart';
 import '../theme/app_theme.dart';
@@ -15,8 +15,8 @@ class ExportDataDialog extends StatefulWidget {
       useSafeArea: true,
       backgroundColor: AppTheme.darkSurface,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
         side: BorderSide(color: AppTheme.darkBorder, width: 1.2),
       ),
       builder: (ctx) => ExportDataDialog(onDataRestored: onDataRestored),
@@ -101,12 +101,12 @@ class _ExportDataDialogState extends State<ExportDataDialog> {
         backgroundColor: AppTheme.darkSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppTheme.darkBorder),
+          side: BorderSide(color: AppTheme.darkBorder),
         ),
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.restore_page_rounded, color: AppTheme.ultraBallGold, size: 22),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text('Ripristina da Backup', style: TextStyle(color: AppTheme.textPrimary, fontSize: 18)),
           ],
         ),
@@ -114,7 +114,7 @@ class _ExportDataDialogState extends State<ExportDataDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Incolla il testo del file JSON di backup precedentemente esportato:',
               style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
             ),
@@ -137,7 +137,7 @@ class _ExportDataDialogState extends State<ExportDataDialog> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.ultraBallGold,
-              foregroundColor: const Color(0xFF0F172A),
+              foregroundColor: AppTheme.onPrimary,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Ripristina Dati'),
@@ -209,14 +209,14 @@ class _ExportDataDialogState extends State<ExportDataDialog> {
                   color: AppTheme.ultraBallGold.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.download_for_offline_rounded,
                   color: AppTheme.ultraBallGold,
                   size: 24,
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -266,7 +266,7 @@ class _ExportDataDialogState extends State<ExportDataDialog> {
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.ultraBallGold,
-              foregroundColor: const Color(0xFF0F172A),
+              foregroundColor: AppTheme.onPrimary,
               padding: const EdgeInsets.symmetric(vertical: 14),
             ),
             icon: const Icon(Icons.code_rounded, size: 20),
@@ -282,11 +282,11 @@ class _ExportDataDialogState extends State<ExportDataDialog> {
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               foregroundColor: AppTheme.textPrimary,
-              side: const BorderSide(color: AppTheme.darkBorder, width: 1.2),
+              side: BorderSide(color: AppTheme.darkBorder, width: 1.2),
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
-            icon: const Icon(Icons.text_snippet_outlined, size: 20, color: AppTheme.ultraBallGold),
+            icon: Icon(Icons.text_snippet_outlined, size: 20, color: AppTheme.ultraBallGold),
             label: const Text(
               'Copia Riepilogo Testuale (per Chat o Note)',
               style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
@@ -319,7 +319,7 @@ class _ExportDataDialogState extends State<ExportDataDialog> {
         ),
         Text(
           label,
-          style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+          style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
         ),
       ],
     );

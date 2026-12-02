@@ -1,11 +1,11 @@
 {
-    "name": "Channel GCC Report",
+    "name": "Channel GCC",
     "short_name": "Channel GCC",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0F172A",
     "theme_color": "#0F172A",
-    "description": "Channel GCC Report - Tracciamento tornei, statistiche e gestione mazzi Pokémon GCC.",
+    "description": "Channel GCC - Tracciamento tornei, statistiche e gestione mazzi Pokémon GCC.",
     "orientation": "portrait",
     "prefer_related_applications": false,
     "icons": [

@@ -86,7 +86,7 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 24),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppTheme.darkBorder, width: 1.3),
+        side: BorderSide(color: AppTheme.darkBorder, width: 1.3),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520, maxHeight: 620),
@@ -98,7 +98,7 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
               // Intestazione
               Row(
                 children: [
-                  const Icon(Icons.catching_pokemon, color: AppTheme.ultraBallGold, size: 22),
+                  Icon(Icons.catching_pokemon, color: AppTheme.ultraBallGold, size: 22),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
@@ -106,13 +106,13 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
                       children: [
                         Text(
                           slotLabel,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: AppTheme.textPrimary,
                           ),
                         ),
-                        const Text(
+                        Text(
                           'Sprite trasparenti stile Limitless TCG (Pokémon & Strumenti IT/EN)',
                           style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                         ),
@@ -120,7 +120,7 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: AppTheme.textSecondary),
+                    icon: Icon(Icons.close, color: AppTheme.textSecondary),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -138,10 +138,10 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
                       onSubmitted: _performSearch,
                       decoration: InputDecoration(
                         hintText: 'Es. Dragapult, Martello, Slowking, Caramella...',
-                        prefixIcon: const Icon(Icons.search, color: AppTheme.ultraBallGold, size: 20),
+                        prefixIcon: Icon(Icons.search, color: AppTheme.ultraBallGold, size: 20),
                         suffixIcon: _searchController.text.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.clear, size: 18, color: AppTheme.textMuted),
+                                icon: Icon(Icons.clear, size: 18, color: AppTheme.textMuted),
                                 onPressed: () {
                                   _searchController.clear();
                                   _performSearch('');
@@ -157,7 +157,7 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.ultraBallGold,
-                      foregroundColor: const Color(0xFF0F172A),
+                      foregroundColor: AppTheme.onPrimary,
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                     ),
                     onPressed: () => _performSearch(_searchController.text),
@@ -192,12 +192,12 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
               // Griglia Anteprime Sprite Limitless / Items
               Expanded(
                 child: _isLoading
-                    ? const Center(
+                    ? Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             CircularProgressIndicator(color: AppTheme.ultraBallGold),
-                            SizedBox(height: 10),
+                            const SizedBox(height: 10),
                             Text(
                               'Ricerca sprite Limitless & strumenti...',
                               style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
@@ -206,7 +206,7 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
                         ),
                       )
                     : _results.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
                               'Nessuno sprite trovato.\nProva con il nome inglese del Pokémon (es. "Dragapult", "Raging Bolt")\no una parola chiave strumento ("Martello", "Caramella", "Ball").',
                               textAlign: TextAlign.center,
@@ -255,7 +255,7 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         textAlign: TextAlign.center,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
                                           color: AppTheme.textPrimary,
@@ -266,7 +266,7 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         textAlign: TextAlign.center,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 9,
                                           color: AppTheme.textMuted,
                                         ),

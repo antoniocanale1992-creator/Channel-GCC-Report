@@ -7,10 +7,12 @@ import '../services/auth_service.dart';
 import '../services/limitless_icons_service.dart';
 import '../services/storage_service.dart';
 import '../services/sync_service.dart';
+import '../services/theme_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/account_modal.dart';
 import '../widgets/deck_icons_row.dart';
 import '../widgets/export_data_dialog.dart';
+import '../widgets/monthly_stats_card.dart';
 import '../widgets/pokemon_tcg_badge.dart';
 import '../widgets/privacy_policy_dialog.dart';
 import '../widgets/tcg_playmat_background.dart';
@@ -18,7 +20,7 @@ import 'deck_manager_screen.dart';
 import 'location_manager_screen.dart';
 import 'tournament_entry_screen.dart';
 
-/// Schermata dello storico dei tornei Pokémon GCC salvati
+/// Schermata principale dello storico dei tornei Pokémon GCC salvati
 class TournamentHistoryScreen extends StatefulWidget {
   const TournamentHistoryScreen({super.key});
 
@@ -132,7 +134,6 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
 
   List<String> _resolveDeckIconsForReport(TournamentReport report) {
     final targetName = report.deckUsed.trim().toLowerCase();
-    // Preferisce sempre gli sprite Limitless aggiornati dal mazzo salvato se il report ha vecchi URL tcgdex
     final hasLegacyReportIcons = report.deckIconUrls.any(LimitlessIconsService.isLegacyCardUrl);
     if (report.deckIconUrls.isNotEmpty && !hasLegacyReportIcons) {
       return report.deckIconUrls;
@@ -170,10 +171,10 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.darkSurface,
-        title: const Text('Elimina Report', style: TextStyle(color: AppTheme.textPrimary)),
+        title: Text('Elimina Report', style: TextStyle(color: AppTheme.textPrimary)),
         content: Text(
           'Sei sicuro di voler eliminare il report del ${DateFormat('dd/MM/yyyy').format(report.eventDate)} (${report.deckUsed})?',
-          style: const TextStyle(color: AppTheme.textSecondary),
+          style: TextStyle(color: AppTheme.textSecondary),
         ),
         actions: [
           TextButton(
@@ -181,7 +182,10 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
             child: const Text('Annulla'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.lossRed),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.lossRed,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Elimina'),
           ),
@@ -205,9 +209,96 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
     _loadReports();
   }
 
+  Widget _buildThemeDropdown() {
+    return ValueListenableBuilder<AppThemePalette>(
+      valueListenable: ThemeController.instance.paletteNotifier,
+      builder: (context, palette, _) {
+        return Container(
+          height: 30,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            color: AppTheme.inputFill,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.darkBorder, width: 1),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: palette.id,
+              isDense: true,
+              dropdownColor: AppTheme.darkSurface,
+              borderRadius: BorderRadius.circular(12),
+              icon: Icon(
+                Icons.arrow_drop_down_rounded,
+                size: 18,
+                color: AppTheme.textSecondary,
+              ),
+              selectedItemBuilder: (context) {
+                return ThemeController.availableThemes.map((t) {
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: t.dotColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        t.shortName,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                    ],
+                  );
+                }).toList();
+              },
+              items: ThemeController.availableThemes.map((t) {
+                return DropdownMenuItem<String>(
+                  value: t.id,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: t.dotColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        t.name,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+              onChanged: (newThemeId) {
+                if (newThemeId != null) {
+                  ThemeController.instance.setTheme(newThemeId);
+                }
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Statistiche generali aggregate
     final totalTournaments = _reports.length;
     final totalWins = _reports.fold<int>(0, (sum, r) => sum + r.winsCount);
     final totalLosses = _reports.fold<int>(0, (sum, r) => sum + r.lossesCount);
@@ -220,51 +311,68 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
-        titleSpacing: 14,
-        title: const Row(
+        titleSpacing: 10,
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            PokemonTcgBadge(size: 26),
-            SizedBox(width: 8),
+            const PokemonTcgBadge(size: 24),
+            const SizedBox(width: 7),
             Flexible(
               child: Text(
-                'Channel GCC Report',
+                'Channel GCC',
                 overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.textPrimary,
+                ),
               ),
             ),
+            const SizedBox(width: 8),
+            _buildThemeDropdown(),
           ],
         ),
         actions: [
-          // Tasto Esportazione Dati (vicino al +, icona download non invasiva)
           IconButton(
-            icon: const Icon(Icons.download_rounded, size: 24, color: AppTheme.ultraBallGold),
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+            icon: Icon(Icons.download_rounded, size: 22, color: AppTheme.ultraBallGold),
             tooltip: 'Esporta Dati',
             onPressed: () => ExportDataDialog.show(context, onDataRestored: _loadReports),
           ),
-          // Tasto Account & Sincronizzazione Cloud
           ValueListenableBuilder(
             valueListenable: AuthService.instance.currentUserNotifier,
             builder: (context, user, _) {
               final isAuth = user != null && !user.isAnonymous;
               return IconButton(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                 icon: isAuth
                     ? CircleAvatar(
-                        radius: 13,
+                        radius: 12,
                         backgroundColor: AppTheme.ultraBallGold,
                         child: Text(
                           user.displayName.isNotEmpty ? user.displayName[0].toUpperCase() : 'A',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.onPrimary,
+                          ),
                         ),
                       )
-                    : const Icon(Icons.cloud_outlined, size: 23, color: AppTheme.textSecondary),
+                    : Icon(Icons.cloud_outlined, size: 21, color: AppTheme.textSecondary),
                 tooltip: isAuth ? 'Account: ${user.displayName}' : 'Accedi & Cloud Sync',
                 onPressed: () => AccountModal.show(context, onStateChanged: _loadReports),
               );
             },
           ),
-          // Tasto Nuovo Report (+)
           IconButton(
-            icon: const Icon(Icons.add_circle_outline_rounded, size: 28, color: AppTheme.ultraBallGold),
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            icon: Icon(Icons.add_circle_outline_rounded, size: 26, color: AppTheme.ultraBallGold),
             tooltip: 'Nuovo Report',
             onPressed: () => _openEntryScreen(),
           ),
@@ -282,17 +390,25 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                       onRefresh: _loadReports,
                       child: ListView(
                         padding: EdgeInsets.only(
-                          left: 16,
-                          right: 16,
-                          top: 12,
-                          bottom: MediaQuery.of(context).padding.bottom + 36,
+                          left: 14,
+                          right: 14,
+                          top: 10,
+                          bottom: MediaQuery.of(context).padding.bottom + 32,
                         ),
                         children: [
-                          // Sezione Quick Actions: Mazzi & Location
+                          // Azioni Rapide: Mazzi & Location
                           _buildQuickActionsBar(),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 10),
 
-                          // Card statistiche aggregate
+                          // Riepilogo Statistiche Mensili filtrabile (< Mese Anno >)
+                          MonthlyStatsCard(
+                            reports: _reports,
+                            savedDecks: _decks,
+                            onTapDetails: () => _showDeckStatsModal(context),
+                          ),
+                          const SizedBox(height: 10),
+
+                          // Riepilogo Carriera Globale compatto
                           _buildAggregateStatsCard(
                             totalTournaments: totalTournaments,
                             totalWins: totalWins,
@@ -300,28 +416,76 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                             totalDraws: totalDraws,
                             winRate: overallWinRate,
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 14),
 
-                          const Text(
-                            'Tornei Disputati',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.textPrimary,
+                          // Intestazione Tornei Disputati
+                          Row(
+                            children: [
+                              Text(
+                                'Tornei Disputati',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.inputFill,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: AppTheme.darkBorder),
+                                ),
+                                child: Text(
+                                  '${_reports.length}',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+
+                          // Elenco compatto e sottile ad alta densità verticale
+                          Container(
+                            decoration: BoxDecoration(
+                              color: AppTheme.darkCard,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppTheme.darkBorder, width: 1.1),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: Column(
+                              children: [
+                                for (int i = 0; i < _reports.length; i++) ...[
+                                  if (i > 0)
+                                    Divider(
+                                      height: 1,
+                                      thickness: 1,
+                                      color: AppTheme.darkBorder,
+                                    ),
+                                  _CompactReportItem(
+                                    key: ValueKey('compact_report_${_reports[i].id}'),
+                                    report: _reports[i],
+                                    deckIcons: _resolveDeckIconsForReport(_reports[i]),
+                                    onEdit: () => _openEntryScreen(_reports[i]),
+                                    onDelete: () => _deleteReport(_reports[i]),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 10),
-
-                          // Lista dei tornei salvati
-                          ..._reports.map((report) => _buildReportItem(report)),
 
                           // Footer richiesto con Privacy & Note Legali
                           Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 24.0),
+                            padding: const EdgeInsets.symmetric(vertical: 22.0),
                             child: Center(
                               child: Column(
                                 children: [
-                                  const Text(
+                                  Text(
                                     'Powered By Antonio Canale - BETA',
                                     style: TextStyle(
                                       fontSize: 12,
@@ -334,8 +498,8 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                                   InkWell(
                                     onTap: () => PrivacyPolicyDialog.show(context),
                                     borderRadius: BorderRadius.circular(6),
-                                    child: const Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                       child: Text(
                                         'Privacy Policy & Note Legali Store',
                                         style: TextStyle(
@@ -350,7 +514,7 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                         ],
                       ),
                     ),
@@ -362,15 +526,17 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
   Widget _buildEmptyState() {
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
-        16,
-        12,
-        16,
+        14,
+        10,
+        14,
         MediaQuery.of(context).padding.bottom + 36,
       ),
       child: Column(
         children: [
           _buildQuickActionsBar(),
-          const SizedBox(height: 48),
+          const SizedBox(height: 10),
+          MonthlyStatsCard(reports: _reports, savedDecks: _decks),
+          const SizedBox(height: 36),
           Center(
             child: Padding(
               padding: const EdgeInsets.all(20.0),
@@ -383,14 +549,14 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                       color: AppTheme.ultraBallGold.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.folder_open_rounded,
-                      size: 56,
+                      size: 52,
                       color: AppTheme.ultraBallGold,
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  const Text(
+                  const SizedBox(height: 18),
+                  Text(
                     'Nessun Torneo Registrato',
                     style: TextStyle(
                       fontSize: 18,
@@ -399,26 +565,22 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Compila la schermata di inserimento per salvare il tuo primo report di un torneo Local in fumetteria!',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 14, color: AppTheme.textSecondary),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 22),
                   ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.ultraBallGold,
-                      foregroundColor: const Color(0xFF0F172A),
-                    ),
                     onPressed: () => _openEntryScreen(),
                     icon: const Icon(Icons.add),
                     label: const Text('Compila Nuovo Report', style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
-                  const SizedBox(height: 36),
+                  const SizedBox(height: 32),
                   Center(
                     child: Column(
                       children: [
-                        const Text(
+                        Text(
                           'Powered By Antonio Canale - BETA',
                           style: TextStyle(
                             fontSize: 12,
@@ -431,8 +593,8 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                         InkWell(
                           onTap: () => PrivacyPolicyDialog.show(context),
                           borderRadius: BorderRadius.circular(6),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             child: Text(
                               'Privacy Policy & Note Legali Store',
                               style: TextStyle(
@@ -458,34 +620,33 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
   Widget _buildQuickActionsBar() {
     return Row(
       children: [
-        // Tasto I Miei Mazzi
         Expanded(
           child: InkWell(
             onTap: _openDeckManager,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: AppTheme.darkCard,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppTheme.darkBorder, width: 1.2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.darkBorder, width: 1.1),
               ),
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(7),
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: AppTheme.ultraBallGold.withValues(alpha: 0.15),
+                      color: AppTheme.ultraBallGold.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.style_rounded, color: AppTheme.ultraBallGold, size: 20),
+                    child: Icon(Icons.style_rounded, color: AppTheme.ultraBallGold, size: 18),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Mazzi',
                           style: TextStyle(
                             fontSize: 13,
@@ -495,7 +656,7 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                         ),
                         Text(
                           '$_decksCount ${_decksCount == 1 ? 'mazzo' : 'mazzi'}',
-                          style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                          style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                         ),
                       ],
                     ),
@@ -506,34 +667,33 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
           ),
         ),
         const SizedBox(width: 10),
-        // Tasto Location
         Expanded(
           child: InkWell(
             onTap: _openLocationManager,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: AppTheme.darkCard,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppTheme.darkBorder, width: 1.2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.darkBorder, width: 1.1),
               ),
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(7),
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: AppTheme.pokedexRed.withValues(alpha: 0.15),
+                      color: AppTheme.pokedexRed.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.storefront_rounded, color: AppTheme.pokedexRed, size: 20),
+                    child: Icon(Icons.storefront_rounded, color: AppTheme.pokedexRed, size: 18),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Location',
                           style: TextStyle(
                             fontSize: 13,
@@ -543,7 +703,7 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                         ),
                         Text(
                           '$_locationsCount ${_locationsCount == 1 ? 'sede' : 'sedi'}',
-                          style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                          style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                         ),
                       ],
                     ),
@@ -560,7 +720,6 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
   void _showDeckStatsModal(BuildContext context) {
     if (_reports.isEmpty) return;
 
-    // Raggruppa i mazzi utilizzati calcolando frequenza e record
     final Map<String, _DeckAggregateStats> statsMap = {};
     for (final report in _reports) {
       final deck = report.deckUsed.trim().isNotEmpty
@@ -589,8 +748,8 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
       useSafeArea: true,
       backgroundColor: AppTheme.darkSurface,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         side: BorderSide(color: AppTheme.darkBorder, width: 1.5),
       ),
       builder: (ctx) {
@@ -610,7 +769,6 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Drag handle
                   Center(
                     child: Container(
                       width: 44,
@@ -622,8 +780,6 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                       ),
                     ),
                   ),
-
-                  // Header modale
                   Row(
                     children: [
                       Container(
@@ -632,7 +788,7 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                           color: AppTheme.ultraBallGold.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.pie_chart_rounded,
                           color: AppTheme.ultraBallGold,
                           size: 22,
@@ -643,7 +799,7 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Mazzi Utilizzati nei Tornei',
                               style: TextStyle(
                                 fontSize: 17,
@@ -653,7 +809,7 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                             ),
                             Text(
                               '${_reports.length} tornei registrati in totale',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 color: AppTheme.textSecondary,
                               ),
@@ -664,19 +820,19 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const Divider(color: AppTheme.darkBorder, height: 1),
+                  Divider(color: AppTheme.darkBorder, height: 1),
                   const SizedBox(height: 12),
-
-                  // Lista mazzi
                   Expanded(
                     child: ListView.separated(
                       controller: scrollController,
                       itemCount: sortedStats.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (_, index) {
                         final item = sortedStats[index];
                         final usagePercent = (item.count / _reports.length) * 100;
-                        final wrColor = TournamentReport.getWinRateColor(item.winRate);
+                        final wrColor = AppTheme.readableBadgeColor(
+                          TournamentReport.getWinRateColor(item.winRate),
+                        );
 
                         return Container(
                           padding: const EdgeInsets.all(12),
@@ -696,7 +852,7 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                                   Expanded(
                                     child: Text(
                                       item.deckName,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.bold,
                                         color: AppTheme.textPrimary,
@@ -709,7 +865,7 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                                       vertical: 3,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppTheme.ultraBallGold.withValues(alpha: 0.15),
+                                      color: AppTheme.ultraBallGold.withValues(alpha: 0.14),
                                       borderRadius: BorderRadius.circular(8),
                                       border: Border.all(
                                         color: AppTheme.ultraBallGold.withValues(alpha: 0.4),
@@ -717,7 +873,7 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                                     ),
                                     child: Text(
                                       '${item.count} ${item.count == 1 ? 'torneo' : 'tornei'} (${usagePercent.toStringAsFixed(1)}%)',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.bold,
                                         color: AppTheme.ultraBallGold,
@@ -727,27 +883,23 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                                 ],
                               ),
                               const SizedBox(height: 8),
-
-                              // Barra di percentuale
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(4),
                                 child: LinearProgressIndicator(
                                   value: usagePercent / 100,
                                   minHeight: 6,
                                   backgroundColor: AppTheme.inputFill,
-                                  valueColor: const AlwaysStoppedAnimation<Color>(
+                                  valueColor: AlwaysStoppedAnimation<Color>(
                                     AppTheme.ultraBallGold,
                                   ),
                                 ),
                               ),
                               const SizedBox(height: 8),
-
-                              // Record e Win Rate specifico mazzo
                               Row(
                                 children: [
                                   Text(
                                     'Record: ${item.wins}-${item.losses}-${item.draws}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       color: AppTheme.textSecondary,
                                     ),
@@ -786,268 +938,350 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
     required String winRate,
   }) {
     final wrDouble = double.tryParse(winRate) ?? 0.0;
-    final wrColor = TournamentReport.getWinRateColor(wrDouble);
+    final wrColor = AppTheme.readableBadgeColor(
+      TournamentReport.getWinRateColor(wrDouble),
+    );
 
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Row(
+            Icon(Icons.query_stats, color: AppTheme.ultraBallGold, size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Carriera: $totalTournaments tornei • $totalWins-$totalLosses-$totalDraws',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textPrimary,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+              decoration: BoxDecoration(
+                color: wrColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: wrColor.withValues(alpha: 0.45)),
+              ),
+              child: Text(
+                'WR $winRate%',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: wrColor,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            InkWell(
+              onTap: _reports.isEmpty ? null : () => _showDeckStatsModal(context),
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.query_stats, color: AppTheme.ultraBallGold, size: 20),
-                    SizedBox(width: 8),
+                    Icon(Icons.pie_chart_rounded, size: 15, color: AppTheme.ultraBallGold),
+                    const SizedBox(width: 3),
                     Text(
-                      'Riepilogo Tornei',
+                      'Mazzi',
                       style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.ultraBallGold,
                       ),
                     ),
                   ],
                 ),
-                TextButton.icon(
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.ultraBallGold,
-                    backgroundColor: AppTheme.ultraBallGold.withValues(alpha: 0.12),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    visualDensity: VisualDensity.compact,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      side: BorderSide(
-                        color: AppTheme.ultraBallGold.withValues(alpha: 0.35),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Riga compatta e sottile per l'elenco "Tornei Disputati" ad alta densità verticale.
+/// Tap sulla riga apre/chiude i dettagli del torneo (match, considerazioni e azioni Modifica/Elimina).
+class _CompactReportItem extends StatefulWidget {
+  final TournamentReport report;
+  final List<String> deckIcons;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  const _CompactReportItem({
+    super.key,
+    required this.report,
+    required this.deckIcons,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  State<_CompactReportItem> createState() => _CompactReportItemState();
+}
+
+class _CompactReportItemState extends State<_CompactReportItem> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final report = widget.report;
+    final shortDate = DateFormat('dd/MM', 'it_IT').format(report.eventDate);
+    final locationPart = report.location.isNotEmpty ? ' • ${report.location}' : '';
+    final scoreColor = AppTheme.readableBadgeColor(report.scoreColor);
+    final compactScore = report.isScoreManual
+        ? report.finalScoreDisplay
+        : '${report.winsCount}-${report.lossesCount}-${report.drawsCount}';
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        InkWell(
+          onTap: () => setState(() => _isExpanded = !_isExpanded),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // A SINISTRA: DeckIconsRow (24px) + titolo/local + data compatta gg/mm
+                DeckIconsRow(
+                  iconUrls: widget.deckIcons,
+                  height: 24,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        report.deckUsed.isNotEmpty ? report.deckUsed : 'Mazzo non specificato',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                          color: AppTheme.textPrimary,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 1.5),
+                      Text(
+                        '$shortDate • ${report.eventType}$locationPart',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 11,
+                          height: 1.2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+
+                // A DESTRA: badge posizione/top (opzionale) + pillola compatta record
+                if (report.relativePlacementDisplay.isNotEmpty) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                    decoration: BoxDecoration(
+                      color: report.isTop8
+                          ? AppTheme.readableBadgeColor(AppTheme.winGreenLight).withValues(alpha: 0.14)
+                          : AppTheme.inputFill,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: report.isTop8
+                            ? AppTheme.readableBadgeColor(AppTheme.winGreenLight).withValues(alpha: 0.45)
+                            : AppTheme.darkBorder,
+                      ),
+                    ),
+                    child: Text(
+                      report.relativePlacementDisplay,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: report.isTop8
+                            ? AppTheme.readableBadgeColor(AppTheme.winGreenLight)
+                            : AppTheme.textSecondary,
                       ),
                     ),
                   ),
-                  icon: const Icon(Icons.pie_chart_rounded, size: 16),
-                  label: const Text(
-                    '% Mazzi',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  const SizedBox(width: 5),
+                ],
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: scoreColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(
+                      color: scoreColor.withValues(alpha: 0.55),
+                      width: 1,
+                    ),
                   ),
-                  onPressed: _reports.isEmpty ? null : () => _showDeckStatsModal(context),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildStatMiniCol('Tornei', '$totalTournaments', AppTheme.ultraBallGold),
-                _buildStatMiniCol('Record', '$totalWins-$totalLosses-$totalDraws', AppTheme.textPrimary),
-                _buildStatMiniCol('Win Rate', '$winRate%', wrColor),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatMiniCol(String label, String value, Color color) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: color,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildReportItem(TournamentReport report) {
-    final dateStr = DateFormat('dd/MM/yyyy', 'it_IT').format(report.eventDate);
-
-    final locationText = report.location.isNotEmpty ? ' @ ${report.location}' : '';
-    final placementText = report.relativePlacementDisplay.isNotEmpty ? ' • Pos: ${report.relativePlacementDisplay}' : '';
-    final deckIcons = _resolveDeckIconsForReport(report);
-
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      child: ExpansionTile(
-        tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        title: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            DeckIconsRow(
-              iconUrls: deckIcons,
-              height: 28,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                report.deckUsed.isNotEmpty ? report.deckUsed : 'Mazzo non specificato',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 4.0),
-          child: Text(
-            '$dateStr • ${report.eventType}$locationText$placementText',
-            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
-          ),
-        ),
-        trailing: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppTheme.inputFill,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: report.scoreColor.withValues(alpha: 0.6),
-              width: 1.2,
-            ),
-          ),
-          child: Text(
-            report.finalScoreDisplay,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
-              color: report.scoreColor,
-            ),
-          ),
-        ),
-        childrenPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        children: [
-          const Divider(color: AppTheme.darkBorder),
-          // Dettaglio Posizione, Negozio e Punti
-          Row(
-            children: [
-              if (report.relativePlacementDisplay.isNotEmpty) ...[
-                const Icon(Icons.emoji_events, size: 16, color: AppTheme.ultraBallGold),
-                const SizedBox(width: 4),
-                Text(
-                  'Pos: ${report.relativePlacementDisplay}',
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                ),
-                const SizedBox(width: 12),
-              ],
-              if (report.location.isNotEmpty) ...[
-                const Icon(Icons.storefront, size: 16, color: AppTheme.pokemonBlueLight),
-                const SizedBox(width: 4),
-                Flexible(
                   child: Text(
-                    report.location,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+                    compactScore,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                      color: scoreColor,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 12),
-              ],
-              if (report.pointsEarned.isNotEmpty) ...[
-                const Icon(Icons.stars, size: 16, color: AppTheme.pokemonBlueLight),
-                const SizedBox(width: 4),
-                Text(
-                  report.pointsEarned,
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                const SizedBox(width: 2),
+                Icon(
+                  _isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                  size: 18,
+                  color: AppTheme.textMuted,
                 ),
-                const SizedBox(width: 12),
               ],
-              const Spacer(),
-              Text(
-                'Win Rate: ${report.winRateDisplay}',
-                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Elenco Match disputati
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'Partite disputate:',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.textPrimary),
             ),
           ),
-          const SizedBox(height: 6),
-          ...report.rounds.map((round) => _RoundHistoryItem(round: round)),
-          const SizedBox(height: 12),
+        ),
 
-          // Retrospettiva
-          if (report.whatWorked.isNotEmpty) ...[
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppTheme.winGreen.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppTheme.winGreen.withValues(alpha: 0.3)),
+        // Sezione espandibile con tutti i dettagli, dropdown considerazioni e azioni Modifica/Elimina
+        if (_isExpanded)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+            decoration: BoxDecoration(
+              color: AppTheme.inputFill.withValues(alpha: 0.55),
+              border: Border(
+                top: BorderSide(color: AppTheme.darkBorder.withValues(alpha: 0.6)),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Ha funzionato:',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.winGreenLight),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (report.relativePlacementDisplay.isNotEmpty) ...[
+                      Icon(Icons.emoji_events, size: 15, color: AppTheme.ultraBallGold),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Pos: ${report.relativePlacementDisplay}',
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.textPrimary),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    if (report.pointsEarned.isNotEmpty) ...[
+                      Icon(Icons.stars, size: 15, color: AppTheme.ultraBallGold),
+                      const SizedBox(width: 4),
+                      Text(
+                        report.pointsEarned,
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.textPrimary),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    const Spacer(),
+                    Text(
+                      '${DateFormat('dd/MM/yyyy').format(report.eventDate)} • WR ${report.winRateDisplay}',
+                      style: TextStyle(color: AppTheme.textSecondary, fontSize: 11.5),
+                    ),
+                  ],
+                ),
+                if (report.rounds.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Partite disputate:',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textPrimary),
                   ),
                   const SizedBox(height: 4),
-                  Text(report.whatWorked, style: const TextStyle(fontSize: 13)),
+                  ...report.rounds.map((round) => _RoundHistoryItem(round: round)),
                 ],
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-
-          if (report.toImprove.isNotEmpty) ...[
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppTheme.lossRed.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppTheme.lossRed.withValues(alpha: 0.3)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Da migliorare:',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.lossRedLight),
+                if (report.whatWorked.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.winGreen.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppTheme.winGreen.withValues(alpha: 0.3)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ha funzionato:',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11.5,
+                            color: AppTheme.readableBadgeColor(AppTheme.winGreenLight),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          report.whatWorked,
+                          style: TextStyle(fontSize: 12.5, color: AppTheme.textPrimary),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(report.toImprove, style: const TextStyle(fontSize: 13)),
                 ],
-              ),
+                if (report.toImprove.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.lossRed.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppTheme.lossRed.withValues(alpha: 0.3)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Da migliorare:',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11.5,
+                            color: AppTheme.readableBadgeColor(AppTheme.lossRedLight),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          report.toImprove,
+                          style: TextStyle(fontSize: 12.5, color: AppTheme.textPrimary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton.icon(
+                      style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                      icon: const Icon(Icons.edit, size: 15),
+                      label: const Text('Modifica', style: TextStyle(fontSize: 12)),
+                      onPressed: widget.onEdit,
+                    ),
+                    const SizedBox(width: 6),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppTheme.readableBadgeColor(AppTheme.lossRedLight),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      icon: const Icon(Icons.delete_outline, size: 15),
+                      label: const Text('Elimina', style: TextStyle(fontSize: 12)),
+                      onPressed: widget.onDelete,
+                    ),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-          ],
-
-          // Azioni sul report (Modifica / Elimina)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton.icon(
-                icon: const Icon(Icons.edit, size: 16),
-                label: const Text('Modifica'),
-                onPressed: () => _openEntryScreen(report),
-              ),
-              const SizedBox(width: 8),
-              TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: AppTheme.lossRedLight),
-                icon: const Icon(Icons.delete_outline, size: 16),
-                label: const Text('Elimina'),
-                onPressed: () => _deleteReport(report),
-              ),
-            ],
           ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -1085,14 +1319,20 @@ class _RoundHistoryItemState extends State<_RoundHistoryItem> {
   Widget build(BuildContext context) {
     final round = widget.round;
     Color outcomeColor = AppTheme.textSecondary;
-    if (round.outcome == MatchOutcome.win) outcomeColor = AppTheme.winGreenLight;
-    if (round.outcome == MatchOutcome.loss) outcomeColor = AppTheme.lossRedLight;
-    if (round.outcome == MatchOutcome.draw) outcomeColor = AppTheme.drawYellowLight;
+    if (round.outcome == MatchOutcome.win) {
+      outcomeColor = AppTheme.readableBadgeColor(AppTheme.winGreenLight);
+    }
+    if (round.outcome == MatchOutcome.loss) {
+      outcomeColor = AppTheme.readableBadgeColor(AppTheme.lossRedLight);
+    }
+    if (round.outcome == MatchOutcome.draw) {
+      outcomeColor = AppTheme.readableBadgeColor(AppTheme.drawYellowLight);
+    }
 
     final hasConsiderations = round.considerations.trim().isNotEmpty;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2.5),
+      padding: const EdgeInsets.symmetric(vertical: 2.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1106,12 +1346,12 @@ class _RoundHistoryItemState extends State<_RoundHistoryItem> {
                 : null,
             borderRadius: BorderRadius.circular(6),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3.0, horizontal: 2.0),
+              padding: const EdgeInsets.symmetric(vertical: 2.5, horizontal: 2.0),
               child: Row(
                 children: [
                   Text(
                     'T${round.roundNumber}: vs ',
-                    style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                    style: TextStyle(color: AppTheme.textSecondary, fontSize: 12.5),
                   ),
                   Expanded(
                     child: Row(
@@ -1120,7 +1360,11 @@ class _RoundHistoryItemState extends State<_RoundHistoryItem> {
                         Flexible(
                           child: Text(
                             round.opponentDeck.isNotEmpty ? round.opponentDeck : '(Mazzo non indicato)',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              color: AppTheme.textPrimary,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -1129,7 +1373,7 @@ class _RoundHistoryItemState extends State<_RoundHistoryItem> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                             decoration: BoxDecoration(
-                              color: AppTheme.ultraBallGold.withValues(alpha: 0.15),
+                              color: AppTheme.ultraBallGold.withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(6),
                               border: Border.all(
                                 color: AppTheme.ultraBallGold.withValues(alpha: 0.4),
@@ -1139,7 +1383,7 @@ class _RoundHistoryItemState extends State<_RoundHistoryItem> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.chat_bubble_outline_rounded,
                                   size: 11,
                                   color: AppTheme.ultraBallGold,
@@ -1159,15 +1403,15 @@ class _RoundHistoryItemState extends State<_RoundHistoryItem> {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
                     decoration: BoxDecoration(
-                      color: outcomeColor.withValues(alpha: 0.15),
+                      color: outcomeColor.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(color: outcomeColor, width: 1),
                     ),
                     child: Text(
                       round.outcome.code,
-                      style: TextStyle(color: outcomeColor, fontWeight: FontWeight.bold, fontSize: 12),
+                      style: TextStyle(color: outcomeColor, fontWeight: FontWeight.bold, fontSize: 11.5),
                     ),
                   ),
                 ],
@@ -1178,9 +1422,9 @@ class _RoundHistoryItemState extends State<_RoundHistoryItem> {
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               margin: const EdgeInsets.only(top: 4, bottom: 4, left: 14, right: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: AppTheme.inputFill,
+                color: AppTheme.darkCard,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: AppTheme.ultraBallGold.withValues(alpha: 0.35),
@@ -1190,8 +1434,8 @@ class _RoundHistoryItemState extends State<_RoundHistoryItem> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 1.5),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1.5),
                     child: Icon(
                       Icons.chat_bubble_outline_rounded,
                       size: 13,
@@ -1202,7 +1446,7 @@ class _RoundHistoryItemState extends State<_RoundHistoryItem> {
                   Expanded(
                     child: Text(
                       round.considerations,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: AppTheme.textPrimary,
                         height: 1.35,

@@ -91,7 +91,7 @@ class MatchRowCard extends StatelessWidget {
                   ),
                   child: Text(
                     'Turno $roundNumber',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: AppTheme.pokemonBlueLight,
@@ -123,7 +123,7 @@ class MatchRowCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // PARTE SINISTRA: "vs" + TextField mazzo avversario
-                const Text(
+                Text(
                   'vs',
                   style: TextStyle(
                     fontSize: 15,
@@ -139,7 +139,7 @@ class MatchRowCard extends StatelessWidget {
                     style: const TextStyle(fontSize: 14),
                     decoration: InputDecoration(
                       hintText: 'Mazzo avversario (es. Lugia, Gardevoir...)',
-                      hintStyle: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                      hintStyle: TextStyle(fontSize: 12, color: AppTheme.textMuted),
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                       border: OutlineInputBorder(
@@ -154,7 +154,7 @@ class MatchRowCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       'Risultato',
                       style: TextStyle(
                         fontSize: 10,
@@ -231,28 +231,28 @@ class MatchRowCard extends StatelessWidget {
               minLines: 1,
               maxLines: 3,
               decoration: InputDecoration(
-                prefixIcon: const Icon(
+                prefixIcon: Icon(
                   Icons.chat_bubble_outline_rounded,
                   size: 17,
                   color: AppTheme.ultraBallGold,
                 ),
                 hintText: 'Considerazioni (es. cosa ha funzionato, errori, matchup...)',
-                hintStyle: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                hintStyle: TextStyle(fontSize: 12, color: AppTheme.textMuted),
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                 filled: true,
                 fillColor: AppTheme.inputFill.withValues(alpha: 0.6),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppTheme.darkBorder),
+                  borderSide: BorderSide(color: AppTheme.darkBorder),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppTheme.darkBorder),
+                  borderSide: BorderSide(color: AppTheme.darkBorder),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppTheme.ultraBallGold, width: 1.2),
+                  borderSide: BorderSide(color: AppTheme.ultraBallGold, width: 1.2),
                 ),
               ),
             ),
