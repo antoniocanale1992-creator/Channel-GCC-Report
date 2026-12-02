@@ -79,6 +79,11 @@ class TcgdexService {
     caseSensitive: false,
   );
 
+  static final RegExp _signatureArchetypeTrainerRegex = RegExp(
+    r'\b(hammer|martello|candy|caramella|technical machine|unfair stamp|maximum belt|sparkling crystal|hero.?s cape|prime catcher|grand tree|precious trolley|bravery charm|area zero)\b',
+    caseSensitive: false,
+  );
+
   /// Esegue il parsing di una lista in formato Limitless / PTCGL
   List<ParsedDeckCard> parseLimitlessList(String decklist) {
     if (decklist.trim().isEmpty) return [];
@@ -207,9 +212,12 @@ class TcgdexService {
       return a.orderIndex.compareTo(b.orderIndex);
     });
 
+    int scoreTrainer(ParsedDeckCard c) =>
+        (c.count * 10) + (_signatureArchetypeTrainerRegex.hasMatch(c.name) ? 12 : 0);
+
     trainerList.sort((a, b) {
-      final countDiff = b.count.compareTo(a.count);
-      if (countDiff != 0) return countDiff;
+      final scoreDiff = scoreTrainer(b).compareTo(scoreTrainer(a));
+      if (scoreDiff != 0) return scoreDiff;
       return a.orderIndex.compareTo(b.orderIndex);
     });
 
@@ -222,7 +230,12 @@ class TcgdexService {
       final topTrainer = trainerList.isNotEmpty ? trainerList.first : null;
 
       if (secondPoke != null && topTrainer != null) {
-        if (secondPoke.isRuleBox || secondPoke.count >= topTrainer.count) {
+        final topTrainerIsSignature = _signatureArchetypeTrainerRegex.hasMatch(topTrainer.name);
+        if (secondPoke.isRuleBox) {
+          selected.add(secondPoke.name);
+        } else if (topTrainerIsSignature && topTrainer.count >= 2) {
+          selected.add(topTrainer.name);
+        } else if (secondPoke.count >= topTrainer.count) {
           selected.add(secondPoke.name);
         } else {
           selected.add(topTrainer.name);

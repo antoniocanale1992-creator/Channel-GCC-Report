@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokemon_gcc_tracker/models/deck_model.dart';
 import 'package:pokemon_gcc_tracker/models/location_model.dart';
+import 'package:pokemon_gcc_tracker/services/limitless_icons_service.dart';
 import 'package:pokemon_gcc_tracker/services/storage_service.dart';
 import 'package:pokemon_gcc_tracker/services/tcgdex_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -102,6 +103,46 @@ Energy: 4
       expect(keys2.first, equals('Dragapult ex'));
       expect(keys2.length, equals(2));
       expect(keys2[1], anyOf(equals('Dreepy'), equals('Pidgeot ex'), equals('Ultra Ball')));
+
+      const dragapultMartelli = '''
+Pokémon: 12
+4 Dreepy TWM 128
+4 Drakloak TWM 129
+4 Dragapult ex TWM 130
+
+Trainer: 8
+4 Crushing Hammer SVI 168
+4 Ultra Ball SVI 196
+''';
+      final keys3 = TcgdexService.instance.extractKeyCardNames(dragapultMartelli);
+      expect(keys3, equals(['Dragapult ex', 'Crushing Hammer']));
+    });
+
+    test('Normalizzazione slug Limitless e ricerca icone Strumenti IT/EN', () {
+      final svc = LimitlessIconsService.instance;
+
+      expect(svc.toLimitlessSlug('Dragapult ex'), equals('dragapult'));
+      expect(svc.toLimitlessSlug('Raging Bolt ex'), equals('raging-bolt'));
+      expect(svc.toLimitlessSlug('Galarian Slowking V'), equals('slowking-galar'));
+      expect(svc.toLimitlessSlug('Slowking di Galar'), equals('slowking-galar'));
+      expect(svc.toLimitlessSlug('Mega Kangaskhan ex'), equals('kangaskhan-mega'));
+      expect(svc.toLimitlessSlug('Alolan Exeggutor ex'), equals('exeggutor-alola'));
+      expect(svc.toLimitlessSlug('Wellspring Mask Ogerpon ex'), equals('ogerpon-wellspring'));
+      expect(svc.toLimitlessSlug('Cornerstone Mask Ogerpon ex'), equals('ogerpon-cornerstone'));
+      expect(svc.toLimitlessSlug("N's Zoroark ex"), equals('zoroark'));
+
+      expect(
+        svc.resolveArchetypeItemUrl('Crushing Hammer'),
+        equals('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/iron-ball.png'),
+      );
+      expect(
+        svc.resolveArchetypeItemUrl('Caramella Rara'),
+        equals('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/rare-candy.png'),
+      );
+
+      final hammerSearch = svc.searchArchetypeItems('martello');
+      expect(hammerSearch, isNotEmpty);
+      expect(hammerSearch.first.title, equals('Martello Dirompente'));
     });
 
     test('Salvataggio, recupero ed eliminazione mazzi in StorageService', () async {

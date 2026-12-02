@@ -8,7 +8,7 @@ import '../services/storage_service.dart';
 import '../services/sync_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/account_modal.dart';
-import '../widgets/deck_icons_avatar.dart';
+import '../widgets/deck_icons_row.dart';
 import '../widgets/export_data_dialog.dart';
 import '../widgets/pokemon_tcg_badge.dart';
 import '../widgets/privacy_policy_dialog.dart';
@@ -814,14 +814,22 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: DeckIconsAvatar(
-          iconUrls: deckIcons,
-          size: 42,
-          borderColor: AppTheme.darkCard,
-        ),
-        title: Text(
-          report.deckUsed.isNotEmpty ? report.deckUsed : 'Mazzo non specificato',
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        title: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            DeckIconsRow(
+              iconUrls: deckIcons,
+              height: 28,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                report.deckUsed.isNotEmpty ? report.deckUsed : 'Mazzo non specificato',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4.0),

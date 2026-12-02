@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import '../services/tcgdex_service.dart';
+import '../services/limitless_icons_service.dart';
 import '../theme/app_theme.dart';
-import 'deck_icons_avatar.dart';
+import 'sprite_image.dart';
 
-/// Finestra modale per la ricerca manuale di miniature Pokémon / Strumenti su TCGdex (IT & EN)
+/// Finestra modale per la ricerca di miniature pixel-art stile Limitless TCG
+/// (Pokémon via CDN Limitless/PokéAPI + libreria curata Strumenti/Allenatori IT/EN)
 class CardIconPickerDialog extends StatefulWidget {
   final int slotIndex;
   final String? initialQuery;
@@ -34,26 +35,25 @@ class CardIconPickerDialog extends StatefulWidget {
 
 class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
   late final TextEditingController _searchController;
-  List<TcgdexCardResult> _results = [];
+  List<LimitlessIconOption> _results = [];
   bool _isLoading = false;
-  bool _hasSearched = false;
 
   static const List<String> _quickQueries = [
-    'Dragapult ex',
-    'Charizard ex',
-    'Gardevoir ex',
-    'Slowking',
+    'Dragapult',
     'Martello',
+    'Slowking',
+    'Caramella',
+    'Charizard',
+    'Ogerpon',
     'Ultra Ball',
+    'Energia',
   ];
 
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController(text: widget.initialQuery ?? '');
-    if (widget.initialQuery != null && widget.initialQuery!.trim().isNotEmpty) {
-      _performSearch(widget.initialQuery!);
-    }
+    _performSearch(widget.initialQuery ?? '');
   }
 
   @override
@@ -64,18 +64,13 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
 
   Future<void> _performSearch(String rawQuery) async {
     final query = rawQuery.trim();
-    if (query.isEmpty) return;
+    setState(() => _isLoading = true);
 
-    setState(() {
-      _isLoading = true;
-      _hasSearched = true;
-    });
-
-    final cards = await TcgdexService.instance.searchCards(query, limit: 30);
+    final options = await LimitlessIconsService.instance.searchIcons(query);
     if (!mounted) return;
 
     setState(() {
-      _results = cards;
+      _results = options;
       _isLoading = false;
     });
   }
@@ -103,7 +98,7 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
               // Intestazione
               Row(
                 children: [
-                  const Icon(Icons.image_search_rounded, color: AppTheme.ultraBallGold, size: 22),
+                  const Icon(Icons.catching_pokemon, color: AppTheme.ultraBallGold, size: 22),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
@@ -118,7 +113,7 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
                           ),
                         ),
                         const Text(
-                          'Cerca Pokémon, Strumenti o Allenatori (IT / EN)',
+                          'Sprite trasparenti stile Limitless TCG (Pokémon & Strumenti IT/EN)',
                           style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                         ),
                       ],
@@ -142,14 +137,14 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
                       textInputAction: TextInputAction.search,
                       onSubmitted: _performSearch,
                       decoration: InputDecoration(
-                        hintText: 'Es. Slowking, Martello, Dragapult...',
+                        hintText: 'Es. Dragapult, Martello, Slowking, Caramella...',
                         prefixIcon: const Icon(Icons.search, color: AppTheme.ultraBallGold, size: 20),
                         suffixIcon: _searchController.text.isNotEmpty
                             ? IconButton(
                                 icon: const Icon(Icons.clear, size: 18, color: AppTheme.textMuted),
                                 onPressed: () {
                                   _searchController.clear();
-                                  setState(() {});
+                                  _performSearch('');
                                 },
                               )
                             : null,
@@ -194,7 +189,7 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
               ),
               const SizedBox(height: 12),
 
-              // Griglia Anteprime
+              // Griglia Anteprime Sprite Limitless / Items
               Expanded(
                 child: _isLoading
                     ? const Center(
@@ -204,84 +199,84 @@ class _CardIconPickerDialogState extends State<CardIconPickerDialog> {
                             CircularProgressIndicator(color: AppTheme.ultraBallGold),
                             SizedBox(height: 10),
                             Text(
-                              'Ricerca carte su TCGdex...',
+                              'Ricerca sprite Limitless & strumenti...',
                               style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
                             ),
                           ],
                         ),
                       )
-                    : !_hasSearched
+                    : _results.isEmpty
                         ? const Center(
                             child: Text(
-                              'Digita il nome di un Pokémon o di una carta Strumento\n(es. "Slowking", "Martello", "Crushing Hammer")',
+                              'Nessuno sprite trovato.\nProva con il nome inglese del Pokémon (es. "Dragapult", "Raging Bolt")\no una parola chiave strumento ("Martello", "Caramella", "Ball").',
                               textAlign: TextAlign.center,
                               style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
                             ),
                           )
-                        : _results.isEmpty
-                            ? const Center(
-                                child: Text(
-                                  'Nessuna carta trovata.\nProva con un nome parziale o in inglese.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
-                                ),
-                              )
-                            : GridView.builder(
-                                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 3,
-                                  crossAxisSpacing: 8,
-                                  mainAxisSpacing: 8,
-                                  childAspectRatio: 0.78,
-                                ),
-                                itemCount: _results.length,
-                                itemBuilder: (context, idx) {
-                                  final card = _results[idx];
-                                  return InkWell(
-                                    onTap: () => Navigator.pop(context, card.highResUrl),
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: AppTheme.inputFill,
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(color: AppTheme.darkBorder),
-                                      ),
-                                      padding: const EdgeInsets.all(5),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                                        children: [
-                                          Expanded(
-                                            child: CardArtworkPreviewBox(
-                                              imageUrl: card.lowResUrl,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            card.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            textAlign: TextAlign.center,
-                                            style: const TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                              color: AppTheme.textPrimary,
-                                            ),
-                                          ),
-                                          Text(
-                                            '${card.language.toUpperCase()} • ${card.id}',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            textAlign: TextAlign.center,
-                                            style: const TextStyle(
-                                              fontSize: 9,
-                                              color: AppTheme.textMuted,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                        : GridView.builder(
+                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 3,
+                              crossAxisSpacing: 8,
+                              mainAxisSpacing: 8,
+                              childAspectRatio: 0.96,
+                            ),
+                            itemCount: _results.length,
+                            itemBuilder: (context, idx) {
+                              final option = _results[idx];
+                              return InkWell(
+                                onTap: () => Navigator.pop(context, option.url),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.inputFill,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: option.isItem
+                                          ? AppTheme.ultraBallGold.withValues(alpha: 0.35)
+                                          : AppTheme.darkBorder,
                                     ),
-                                  );
-                                },
-                              ),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Expanded(
+                                        child: Center(
+                                          child: LimitlessSpriteImage(
+                                            url: option.url,
+                                            height: 40,
+                                            width: 48,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        option.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppTheme.textPrimary,
+                                        ),
+                                      ),
+                                      Text(
+                                        option.subtitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontSize: 9,
+                                          color: AppTheme.textMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
               ),
             ],
           ),

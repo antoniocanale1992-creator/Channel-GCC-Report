@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../models/deck_model.dart';
+import '../services/limitless_icons_service.dart';
 import '../services/storage_service.dart';
 import '../services/sync_service.dart';
 import '../services/tcgdex_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/card_icon_picker_dialog.dart';
-import '../widgets/deck_icons_avatar.dart';
+import '../widgets/deck_icons_row.dart';
+import '../widgets/sprite_image.dart';
 import '../widgets/tcg_playmat_background.dart';
 
 /// Schermata per la gestione e consultazione dei propri mazzi Pokémon GCC
@@ -155,7 +157,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
               }
 
               setModalState(() => isDetectingIcons = true);
-              final detected = await TcgdexService.instance.autoDetectDeckIcons(rawList);
+              final detected = await LimitlessIconsService.instance.autoDetectDeckIcons(rawList);
               if (!modalContext.mounted) return;
 
               setModalState(() {
@@ -231,10 +233,9 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                       ),
                       Row(
                         children: [
-                          DeckIconsAvatar(
+                          DeckIconsRow(
                             iconUrls: activeIcons,
-                            size: 38,
-                            borderColor: AppTheme.darkSurface,
+                            height: 30,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -328,7 +329,7 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
                             ),
                             const SizedBox(height: 4),
                             const Text(
-                              'Tocca uno slot per cercare manualmente Pokémon o Strumenti su TCGdex.',
+                              'Tocca uno slot per cercare Pokémon o carte Strumento stile Limitless.',
                               style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                             ),
                             const SizedBox(height: 10),
@@ -495,23 +496,17 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
         child: Row(
           children: [
             if (hasImage)
-              CardArtworkCircle(
-                imageUrl: imageUrl,
-                diameter: 36,
-                borderColor: AppTheme.darkSurface,
-                borderWidth: 1.5,
-                accentRingColor: AppTheme.ultraBallGold,
+              LimitlessSpriteImage(
+                url: imageUrl,
+                height: 30,
+                width: 34,
               )
             else
               Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppTheme.inputFill,
-                  border: Border.all(color: AppTheme.darkBorder),
-                ),
-                child: const Icon(Icons.add_photo_alternate_outlined, size: 18, color: AppTheme.ultraBallGold),
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                child: const Icon(Icons.add_photo_alternate_outlined, size: 20, color: AppTheme.ultraBallGold),
               ),
             const SizedBox(width: 8),
             Expanded(
@@ -650,14 +645,22 @@ class _DeckManagerScreenState extends State<DeckManagerScreen> {
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: DeckIconsAvatar(
-          iconUrls: deck.iconUrls,
-          size: 42,
-          borderColor: AppTheme.darkCard,
-        ),
-        title: Text(
-          deck.name,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        title: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            DeckIconsRow(
+              iconUrls: deck.iconUrls,
+              height: 30,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                deck.name,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4.0),

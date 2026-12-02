@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokemon_gcc_tracker/main.dart';
+import 'package:pokemon_gcc_tracker/widgets/deck_icons_row.dart';
+import 'package:pokemon_gcc_tracker/widgets/sprite_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -16,6 +18,32 @@ void main() {
 
     expect(find.text('Channel GCC Report'), findsOneWidget);
     expect(find.text('Accedi con Google'), findsOneWidget);
+  });
+
+  testWidgets('Verifica DeckIconsRow con 0, 1 e 2 miniature trasparenti',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              DeckIconsRow(iconUrls: []),
+              DeckIconsRow(iconUrls: ['https://r2.limitlesstcg.net/pokemon/gen9/dragapult.png']),
+              DeckIconsRow(
+                iconUrls: [
+                  'https://r2.limitlesstcg.net/pokemon/gen9/dragapult.png',
+                  'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/iron-ball.png',
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(DeckIconsRow), findsNWidgets(3));
+    expect(find.byType(LimitlessSpriteImage), findsNWidgets(3));
+    expect(find.byIcon(Icons.catching_pokemon), findsAtLeastNWidgets(1));
   });
 
   testWidgets('Verifica renderizzazione completa di tutte le sezioni del report torneo',

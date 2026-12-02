@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/deck_model.dart';
 import '../models/location_model.dart';
 import '../theme/app_theme.dart';
-import 'deck_icons_avatar.dart';
+import 'deck_icons_row.dart';
 
 /// Card per l'inserimento delle informazioni generali del torneo (Data, Tipo evento, Mazzo)
 class TournamentInfoCard extends StatelessWidget {
@@ -286,10 +286,9 @@ class TournamentInfoCard extends StatelessWidget {
                     value: deck.name,
                     child: Row(
                       children: [
-                        DeckIconsAvatar(
+                        DeckIconsRow(
                           iconUrls: deck.iconUrls,
-                          size: 26,
-                          borderColor: AppTheme.darkSurface,
+                          height: 24,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
