@@ -8,6 +8,7 @@ import '../services/limitless_icons_service.dart';
 import '../services/storage_service.dart';
 import '../services/sync_service.dart';
 import '../services/theme_controller.dart';
+import '../services/tournament_coach_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/account_modal.dart';
 import '../widgets/deck_icons_row.dart';
@@ -16,6 +17,7 @@ import '../widgets/monthly_stats_card.dart';
 import '../widgets/pokemon_tcg_badge.dart';
 import '../widgets/privacy_policy_dialog.dart';
 import '../widgets/tcg_playmat_background.dart';
+import '../widgets/tournament_ai_coach_section.dart';
 import 'deck_manager_screen.dart';
 import 'location_manager_screen.dart';
 import 'tournament_entry_screen.dart';
@@ -72,6 +74,7 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
       });
     }
     _migrateLegacyIconsInBackground(decks, reports);
+    TournamentCoachService.instance.refreshQuota();
   }
 
   Future<void> _migrateLegacyIconsInBackground(
@@ -130,6 +133,17 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
         });
       }
     }
+  }
+
+  DeckModel? _resolveMatchingDeckForReport(TournamentReport report) {
+    final targetName = report.deckUsed.trim().toLowerCase();
+    if (targetName.isEmpty) return null;
+    for (final d in _decks) {
+      if (d.name.trim().toLowerCase() == targetName) {
+        return d;
+      }
+    }
+    return null;
   }
 
   List<String> _resolveDeckIconsForReport(TournamentReport report) {
@@ -471,6 +485,11 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                                     key: ValueKey('compact_report_${_reports[i].id}'),
                                     report: _reports[i],
                                     deckIcons: _resolveDeckIconsForReport(_reports[i]),
+                                    matchingDeck: _resolveMatchingDeckForReport(_reports[i]),
+                                    onOpenAccountSettings: () => AccountModal.show(
+                                      context,
+                                      onStateChanged: () => _loadReports(showSpinner: false),
+                                    ),
                                     onEdit: () => _openEntryScreen(_reports[i]),
                                     onDelete: () => _deleteReport(_reports[i]),
                                   ),
@@ -1012,6 +1031,8 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
 class _CompactReportItem extends StatefulWidget {
   final TournamentReport report;
   final List<String> deckIcons;
+  final DeckModel? matchingDeck;
+  final VoidCallback? onOpenAccountSettings;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -1019,6 +1040,8 @@ class _CompactReportItem extends StatefulWidget {
     super.key,
     required this.report,
     required this.deckIcons,
+    this.matchingDeck,
+    this.onOpenAccountSettings,
     required this.onEdit,
     required this.onDelete,
   });
@@ -1256,6 +1279,11 @@ class _CompactReportItemState extends State<_CompactReportItem> {
                     ),
                   ),
                 ],
+                TournamentAiCoachSection(
+                  report: report,
+                  matchingDeck: widget.matchingDeck,
+                  onOpenAccountSettings: widget.onOpenAccountSettings,
+                ),
                 const SizedBox(height: 6),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,

@@ -86,11 +86,12 @@ class PrivacyPolicyDialog extends StatelessWidget {
                 '• L\'avvio del navigatore per le fumetterie utilizza Google Maps solo su esplicita richiesta dell\'utente.',
               ),
 
-              _buildSectionTitle('3. Memorizzazione e Isolamento Cloud Firestore'),
+              _buildSectionTitle('3. Cloud Firestore & Analisi AI Opzionale'),
               _buildSectionBody(
-                'I dati risiedono in locale sul dispositivo con architettura Offline-First. In caso di autenticazione universale con Google, '
-                'i dati vengono sincronizzati in una collezione Cloud Firestore isolata e protetta (users/{userId}/**), accessibile '
-                'esclusivamente dall\'utente titolare autenticato tramite regole di sicurezza certificate. '
+                'I dati risiedono in locale sul dispositivo con architettura Offline-First. In caso di accesso autenticato, '
+                'i dati vengono sincronizzati in Cloud Firestore isolati per utente (users/{userId}/**). '
+                'Solo su esplicito tocco del pulsante "Genera Consigli AI", i dettagli del torneo selezionato (lista mazzo, matchup e note) '
+                'vengono inviati a Google Gemini 2.5 Flash per generare suggerimenti tecnici salvati poi nel report. '
                 'Il Kill Switch remoto verifica unicamente lo stato di servizio (config/app_status) senza raccogliere dati personali.',
               ),
 

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 import '../services/sync_service.dart';
+import '../services/tournament_coach_service.dart';
 import '../theme/app_theme.dart';
 
 /// Modale di Gestione Account & Sincronizzazione Cloud (Google, Apple, Email, Ospite)
@@ -31,6 +32,56 @@ class AccountModal extends StatefulWidget {
 
 class _AccountModalState extends State<AccountModal> {
   bool _isProcessing = false;
+  final TextEditingController _geminiKeyController = TextEditingController();
+  bool _obscureGeminiKey = true;
+  bool _hasPersonalKey = false;
+  bool _isSavingKey = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadGeminiSettings();
+  }
+
+  @override
+  void dispose() {
+    _geminiKeyController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadGeminiSettings() async {
+    final existing = await TournamentCoachService.instance.getPersonalApiKey();
+    await TournamentCoachService.instance.refreshQuota();
+    if (mounted) {
+      setState(() {
+        _hasPersonalKey = existing != null && existing.isNotEmpty;
+        if (_hasPersonalKey) {
+          _geminiKeyController.text = existing!;
+        }
+      });
+    }
+  }
+
+  Future<void> _savePersonalApiKey() async {
+    setState(() => _isSavingKey = true);
+    final raw = _geminiKeyController.text.trim();
+    await TournamentCoachService.instance.savePersonalApiKey(raw);
+    if (!mounted) return;
+    setState(() {
+      _isSavingKey = false;
+      _hasPersonalKey = raw.isNotEmpty;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          raw.isNotEmpty
+              ? 'API Key personale Gemini salvata sul dispositivo.'
+              : 'API Key personale Gemini rimossa.',
+        ),
+        backgroundColor: AppTheme.winGreen,
+      ),
+    );
+  }
 
   Future<void> _handleGoogleLogin() async {
     setState(() => _isProcessing = true);
@@ -383,12 +434,14 @@ class _AccountModalState extends State<AccountModal> {
     final user = AuthService.instance.currentUser;
     final isLogged = user != null && !user.isAnonymous;
 
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         20,
         14,
         20,
-        MediaQuery.of(context).padding.bottom + 20,
+        MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).padding.bottom +
+            20,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -628,7 +681,11 @@ class _AccountModalState extends State<AccountModal> {
             );
           },
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
+
+        // Sezione Impostazioni Gemini Coach AI (API Key gratuita opzionale)
+        _buildGeminiKeySection(),
+        const SizedBox(height: 16),
 
         // Disconnetti
         OutlinedButton.icon(
@@ -652,6 +709,120 @@ class _AccountModalState extends State<AccountModal> {
           onPressed: _isProcessing ? null : _handleDeleteAccount,
         ),
       ],
+    );
+  }
+
+  Widget _buildGeminiKeySection() {
+    return ValueListenableBuilder<AiQuotaStatus>(
+      valueListenable: TournamentCoachService.instance.quotaNotifier,
+      builder: (context, quota, _) {
+        final badgeColor = AppTheme.readableBadgeColor(
+          quota.isDailyLimitReached ? AppTheme.lossRedLight : AppTheme.winGreenLight,
+        );
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppTheme.inputFill,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.darkBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.auto_awesome_rounded, size: 17, color: AppTheme.ultraBallGold),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Coach AI Gemini 2.5 Flash',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: badgeColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: badgeColor.withValues(alpha: 0.45)),
+                    ),
+                    child: Text(
+                      '${quota.remainingUser}/${quota.userLimit} oggi',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: badgeColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Opzionale: inserisci la tua API Key gratuita di Google AI Studio (aistudio.google.com) come fallback personale.',
+                style: TextStyle(fontSize: 11, color: AppTheme.textSecondary, height: 1.3),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _geminiKeyController,
+                      obscureText: _obscureGeminiKey,
+                      style: TextStyle(fontSize: 12.5, color: AppTheme.textPrimary),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: 'AIza... (API Key personale)',
+                        hintStyle: TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscureGeminiKey ? Icons.visibility_off : Icons.visibility,
+                            size: 16,
+                            color: AppTheme.textMuted,
+                          ),
+                          onPressed: () => setState(() => _obscureGeminiKey = !_obscureGeminiKey),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.ultraBallGold,
+                      foregroundColor: AppTheme.onPrimary,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      minimumSize: const Size(0, 38),
+                    ),
+                    onPressed: _isSavingKey ? null : _savePersonalApiKey,
+                    child: Text(
+                      _isSavingKey ? '...' : 'Salva',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  if (_hasPersonalKey) ...[
+                    const SizedBox(width: 4),
+                    IconButton(
+                      tooltip: 'Rimuovi chiave personale',
+                      icon: Icon(Icons.clear_rounded, size: 18, color: AppTheme.lossRedLight),
+                      onPressed: _isSavingKey
+                          ? null
+                          : () {
+                              _geminiKeyController.clear();
+                              _savePersonalApiKey();
+                            },
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

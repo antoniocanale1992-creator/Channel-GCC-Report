@@ -19,6 +19,7 @@ class TournamentReport {
   final String pointsEarned;
   final String whatWorked;
   final String toImprove;
+  final String aiAdvice;
   final DateTime createdAt;
 
   TournamentReport({
@@ -37,6 +38,7 @@ class TournamentReport {
     this.pointsEarned = '',
     this.whatWorked = '',
     this.toImprove = '',
+    this.aiAdvice = '',
     DateTime? createdAt,
   })  : deckIconUrls = deckIconUrls.where((u) => u.trim().isNotEmpty).take(2).toList(),
         createdAt = createdAt ?? DateTime.now();
@@ -177,6 +179,7 @@ class TournamentReport {
       'pointsEarned': pointsEarned,
       'whatWorked': whatWorked,
       'toImprove': toImprove,
+      'aiAdvice': aiAdvice,
       'createdAt': createdAt.toIso8601String(),
     };
   }
@@ -211,6 +214,7 @@ class TournamentReport {
       pointsEarned: json['pointsEarned'] as String? ?? '',
       whatWorked: json['whatWorked'] as String? ?? '',
       toImprove: json['toImprove'] as String? ?? '',
+      aiAdvice: json['aiAdvice'] as String? ?? '',
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'] as String) ?? DateTime.now()
           : DateTime.now(),
@@ -233,6 +237,7 @@ class TournamentReport {
     String? pointsEarned,
     String? whatWorked,
     String? toImprove,
+    String? aiAdvice,
     DateTime? createdAt,
   }) {
     return TournamentReport(
@@ -251,6 +256,7 @@ class TournamentReport {
       pointsEarned: pointsEarned ?? this.pointsEarned,
       whatWorked: whatWorked ?? this.whatWorked,
       toImprove: toImprove ?? this.toImprove,
+      aiAdvice: aiAdvice ?? this.aiAdvice,
       createdAt: createdAt ?? this.createdAt,
     );
   }

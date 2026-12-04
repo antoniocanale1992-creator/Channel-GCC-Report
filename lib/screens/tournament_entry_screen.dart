@@ -207,6 +207,7 @@ class _TournamentEntryScreenState extends State<TournamentEntryScreen> {
       pointsEarned: _pointsController.text.trim(),
       whatWorked: _whatWorkedController.text.trim(),
       toImprove: _toImproveController.text.trim(),
+      aiAdvice: widget.existingReport?.aiAdvice ?? '',
       createdAt: widget.existingReport?.createdAt,
     );
 

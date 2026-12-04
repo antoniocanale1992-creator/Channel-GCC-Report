@@ -23,13 +23,13 @@ if (-not $firebaseCmd) {
     Write-Host "  3. Tramite winget: winget install Google.FirebaseCLI" -ForegroundColor White
     Write-Host "`nDopo l'installazione, esegui:" -ForegroundColor Yellow
     Write-Host "  firebase login" -ForegroundColor White
-    Write-Host "  firebase deploy --only hosting,firestore:rules" -ForegroundColor White
+    Write-Host "  firebase deploy --only hosting,database,firestore:rules" -ForegroundColor White
     exit 0
 }
 
-# 3. Deploy su Firebase Hosting e Firestore Rules
+# 3. Deploy su Firebase Hosting, Realtime Database Rules e Firestore Rules
 Write-Host "`n[3/3] Esecuzione deploy su Firebase (channel-gcc-report)..." -ForegroundColor Green
-firebase deploy --only hosting,firestore:rules
+firebase deploy --only hosting,database,firestore:rules
 
 if ($LASTEXITCODE -eq 0) {
     Write-Host "`n==========================================" -ForegroundColor Cyan

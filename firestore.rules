@@ -10,6 +10,30 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Eventuale configurazione AI condivisa di progetto (solo lettura per utenti autenticati)
+    match /config/ai_settings {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Tetto massimo globale giornaliero analisi AI (100 analisi/giorno per protezione Free Tier)
+    match /config/{docId} {
+      allow read: if request.auth != null
+        && docId.matches('ai_global_quota_[0-9]{4}-[0-9]{2}-[0-9]{2}');
+      allow create: if request.auth != null
+        && docId.matches('ai_global_quota_[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && request.resource.data.keys().hasOnly(['count', 'date', 'updatedAt'])
+        && request.resource.data.count is int
+        && request.resource.data.count == 1;
+      allow update: if request.auth != null
+        && docId.matches('ai_global_quota_[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && request.resource.data.keys().hasOnly(['count', 'date', 'updatedAt'])
+        && request.resource.data.count is int
+        && request.resource.data.count >= 1
+        && request.resource.data.count <= 100
+        && request.resource.data.count == resource.data.count + 1;
+    }
+
     // Collezione utenti isolata:
     // Ciascun utente autenticato puo' leggere e scrivere esclusivamente nella propria cartella
     // corrispondente al proprio UID di Firebase Auth.
@@ -26,6 +50,17 @@ service cloud.firestore {
 
       match /locations/{locationId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+
+      // Quota giornaliera AI per utente (max 3 analisi/giorno)
+      match /ai_usage/{usageDate} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if request.auth != null
+          && request.auth.uid == userId
+          && request.resource.data.count is int
+          && request.resource.data.count >= 1
+          && request.resource.data.count <= 3;
+        allow delete: if request.auth != null && request.auth.uid == userId;
       }
     }
   }

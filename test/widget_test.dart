@@ -5,9 +5,11 @@ import 'package:pokemon_gcc_tracker/main.dart';
 import 'package:pokemon_gcc_tracker/models/match_round.dart';
 import 'package:pokemon_gcc_tracker/models/tournament_report.dart';
 import 'package:pokemon_gcc_tracker/services/theme_controller.dart';
+import 'package:pokemon_gcc_tracker/services/tournament_coach_service.dart';
 import 'package:pokemon_gcc_tracker/widgets/deck_icons_row.dart';
 import 'package:pokemon_gcc_tracker/widgets/monthly_stats_card.dart';
 import 'package:pokemon_gcc_tracker/widgets/sprite_image.dart';
+import 'package:pokemon_gcc_tracker/widgets/tournament_ai_coach_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -15,6 +17,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await initializeDateFormatting('it_IT', null);
     await ThemeController.instance.setTheme(ThemeController.limitlessLightId);
+    TournamentCoachService.instance.resetStateForTest();
   });
 
   testWidgets('Verifica che AuthGate mostri la schermata di login Google se non autenticato',
@@ -101,6 +104,63 @@ void main() {
     expect(find.text('4-0-0'), findsOneWidget);
     expect(find.text('100%'), findsOneWidget);
     expect(find.text('Charizard ex'), findsOneWidget);
+  });
+
+  testWidgets('Verifica TournamentAiCoachSection badge quota, consigli, follow-up e stato limite',
+      (WidgetTester tester) async {
+    final reportEmpty = TournamentReport(
+      id: 'ai_w1',
+      eventDate: DateTime(2026, 12, 4),
+      eventType: 'Local',
+      deckUsed: 'Dragapult ex',
+      roundsCount: 1,
+      rounds: [MatchRound(roundNumber: 1, outcome: MatchOutcome.win)],
+      toImprove: 'Partenze lente',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: TournamentAiCoachSection(report: reportEmpty),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('3/3 rimaste oggi'), findsOneWidget);
+    expect(find.text('Genera Consigli AI'), findsOneWidget);
+    expect(find.text('Chiedi un chiarimento sul mazzo...'), findsNothing);
+
+    final reportWithAdvice = reportEmpty.copyWith(
+      aiAdvice: '- **Criticità emerse**: Poche energie in early.\n- **Cambi lista OUT/IN**: -1 Switch +1 Crispín',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: TournamentAiCoachSection(report: reportWithAdvice),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rigenera'), findsOneWidget);
+    expect(find.text('Chiedi un chiarimento sul mazzo...'), findsOneWidget);
+
+    // Simula esaurimento quota giornaliera (3/3 usate)
+    TournamentCoachService.instance.quotaNotifier.value = const AiQuotaStatus(
+      userUsed: 3,
+      userLimit: 3,
+      globalUsed: 10,
+      globalLimit: 100,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Limite gratuito giornaliero raggiunto'), findsOneWidget);
+    expect(find.text('Limite raggiunto'), findsOneWidget);
   });
 
   testWidgets('Verifica DeckIconsRow con 0, 1 e 2 miniature trasparenti',

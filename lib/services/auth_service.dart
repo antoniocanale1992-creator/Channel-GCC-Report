@@ -344,7 +344,7 @@ class AuthService {
       if (uid != null && uid.isNotEmpty) {
         try {
           final userDoc = FirebaseFirestore.instance.collection('users').doc(uid);
-          for (final sub in ['tornei', 'mazzi', 'locations']) {
+          for (final sub in ['tornei', 'mazzi', 'locations', 'ai_usage']) {
             final snap = await userDoc.collection(sub).get().timeout(const Duration(seconds: 5));
             for (final doc in snap.docs) {
               await doc.reference.delete();
