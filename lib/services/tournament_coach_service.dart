@@ -17,7 +17,6 @@ class AiQuotaStatus {
   final int globalUsed;
   final int globalLimit;
   final int cooldownRemainingSeconds;
-  final bool hasApiKey;
 
   const AiQuotaStatus({
     this.userUsed = 0,
@@ -25,7 +24,6 @@ class AiQuotaStatus {
     this.globalUsed = 0,
     this.globalLimit = TournamentCoachService.dailyGlobalLimit,
     this.cooldownRemainingSeconds = 0,
-    this.hasApiKey = false,
   });
 
   int get remainingUser => (userLimit - userUsed).clamp(0, userLimit);
@@ -40,7 +38,6 @@ class AiAnalysisResult {
   final bool success;
   final String? advice;
   final String? errorMessage;
-  final bool needsApiKey;
   final bool isRateLimited;
   final int cooldownSeconds;
 
@@ -48,7 +45,6 @@ class AiAnalysisResult {
     required this.success,
     this.advice,
     this.errorMessage,
-    this.needsApiKey = false,
     this.isRateLimited = false,
     this.cooldownSeconds = 0,
   });
@@ -60,14 +56,12 @@ class AiAnalysisResult {
 
   factory AiAnalysisResult.failure(
     String message, {
-    bool needsApiKey = false,
     bool isRateLimited = false,
     int cooldownSeconds = 0,
   }) =>
       AiAnalysisResult(
         success: false,
         errorMessage: message,
-        needsApiKey: needsApiKey,
         isRateLimited: isRateLimited,
         cooldownSeconds: cooldownSeconds,
       );
@@ -88,7 +82,6 @@ class TournamentCoachService {
   static const int dailyGlobalLimit = 100;
   static const Duration cooldownDuration = Duration(seconds: 15);
 
-  static const String _personalKeyPrefs = 'channel_gcc_gemini_personal_api_key';
   static const String _lastRequestPrefs = 'channel_gcc_ai_last_request_ms';
   static const String _localUserUsagePrefix = 'channel_gcc_ai_user_usage_';
   static const String _localGlobalUsagePrefix = 'channel_gcc_ai_global_usage_';
@@ -103,6 +96,7 @@ class TournamentCoachService {
       ValueNotifier<AiQuotaStatus>(const AiQuotaStatus());
 
   http.Client? _httpClientOverride;
+  String? _apiKeyOverride;
   DateTime? _lastRequestAt;
   DateTime Function() _nowProvider = DateTime.now;
   String? _cachedProjectApiKey;
@@ -111,9 +105,11 @@ class TournamentCoachService {
   void configureForTest({
     http.Client? httpClient,
     DateTime Function()? nowProvider,
+    String? apiKeyOverride,
   }) {
     _httpClientOverride = httpClient;
     _nowProvider = nowProvider ?? DateTime.now;
+    _apiKeyOverride = apiKeyOverride;
     _lastRequestAt = null;
     _cachedProjectApiKey = null;
   }
@@ -122,6 +118,7 @@ class TournamentCoachService {
   void resetStateForTest() {
     _httpClientOverride = null;
     _nowProvider = DateTime.now;
+    _apiKeyOverride = null;
     _lastRequestAt = null;
     _cachedProjectApiKey = null;
     quotaNotifier.value = const AiQuotaStatus();
@@ -131,44 +128,17 @@ class TournamentCoachService {
     return DateFormat('yyyy-MM-dd').format(date ?? _nowProvider());
   }
 
-  /// Legge la chiave personale salvata nelle Impostazioni Profilo
-  Future<String?> getPersonalApiKey() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final key = prefs.getString(_personalKeyPrefs)?.trim() ?? '';
-      return key.isNotEmpty ? key : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  /// Salva o rimuove la API Key personale gratuita di Google AI Studio
-  Future<void> savePersonalApiKey(String rawKey) async {
-    final clean = rawKey.trim();
-    final prefs = await SharedPreferences.getInstance();
-    if (clean.isEmpty) {
-      await prefs.remove(_personalKeyPrefs);
-    } else {
-      await prefs.setString(_personalKeyPrefs, clean);
-    }
-    await refreshQuota();
-  }
-
-  Future<void> clearPersonalApiKey() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_personalKeyPrefs);
-    await refreshQuota();
-  }
-
-  /// Risolve la chiave API:
-  /// 1) Chiave personale nelle Impostazioni profilo
-  /// 2) Build-time `--dart-define=GEMINI_API_KEY`
-  /// 3) Chiave di progetto su Firestore `config/ai_settings` (solo utenti autenticati)
+  /// Risolve la chiave API gestita dell'app:
+  /// 1) Build-time `--dart-define=GEMINI_API_KEY`
+  /// 2) Fallback opzionale su Firestore `config/ai_settings` (campo `apiKey`)
   Future<String?> resolveApiKey() async {
-    final personal = await getPersonalApiKey();
-    if (personal != null && personal.isNotEmpty) return personal;
+    if (_apiKeyOverride != null && _apiKeyOverride!.trim().isNotEmpty) {
+      return _apiKeyOverride!.trim();
+    }
 
-    if (_envApiKey.trim().isNotEmpty) return _envApiKey.trim();
+    if (_envApiKey.trim().isNotEmpty) {
+      return _envApiKey.trim();
+    }
 
     if (_cachedProjectApiKey != null && _cachedProjectApiKey!.isNotEmpty) {
       return _cachedProjectApiKey;
@@ -183,7 +153,7 @@ class TournamentCoachService {
             .timeout(const Duration(seconds: 4));
         final data = doc.data();
         if (data != null) {
-          final remoteKey = (data['gemini_api_key'] ?? data['apiKey'] ?? '')
+          final remoteKey = (data['apiKey'] ?? data['gemini_api_key'] ?? '')
               .toString()
               .trim();
           if (remoteKey.isNotEmpty) {
@@ -280,9 +250,6 @@ class TournamentCoachService {
     }
 
     final cooldown = await getRemainingCooldownSeconds();
-    final hasKey = (await getPersonalApiKey()) != null ||
-        _envApiKey.trim().isNotEmpty ||
-        (_cachedProjectApiKey?.isNotEmpty ?? false);
 
     final status = AiQuotaStatus(
       userUsed: userUsed,
@@ -290,7 +257,6 @@ class TournamentCoachService {
       globalUsed: globalUsed,
       globalLimit: dailyGlobalLimit,
       cooldownRemainingSeconds: cooldown,
-      hasApiKey: hasKey,
     );
     quotaNotifier.value = status;
     return status;
@@ -377,7 +343,6 @@ class TournamentCoachService {
       globalUsed: localGlobal,
       globalLimit: dailyGlobalLimit,
       cooldownRemainingSeconds: cooldownDuration.inSeconds,
-      hasApiKey: true,
     );
     quotaNotifier.value = status;
     return status;
@@ -510,12 +475,11 @@ class TournamentCoachService {
       );
     }
 
-    // 2. Verifica chiave API disponibile
+    // 2. Risoluzione chiave di progetto (--dart-define o Firestore config/ai_settings)
     final apiKey = await resolveApiKey();
     if (apiKey == null || apiKey.isEmpty) {
       return AiAnalysisResult.failure(
-        'Nessuna API Key Gemini configurata. Inserisci la tua chiave gratuita Google AI Studio nelle Impostazioni Account.',
-        needsApiKey: true,
+        'Servizio Coach AI temporaneamente non disponibile. Riprova più tardi.',
       );
     }
 
@@ -530,7 +494,7 @@ class TournamentCoachService {
       return AiAnalysisResult.failure(msg);
     } catch (e) {
       return AiAnalysisResult.failure(
-        'Impossibile verificare la quota gratuita al momento: $e',
+        'Impossibile verificare la quota gratuita al momento. Riprova tra poco.',
       );
     }
 
@@ -561,6 +525,7 @@ class TournamentCoachService {
         'generationConfig': {
           'maxOutputTokens': maxOutputTokens,
           'temperature': temperature,
+          'thinkingConfig': {'thinkingBudget': 0},
         },
       });
 
@@ -581,18 +546,9 @@ class TournamentCoachService {
         );
       }
 
-      if (response.statusCode == 400 ||
-          response.statusCode == 401 ||
-          response.statusCode == 403) {
-        return AiAnalysisResult.failure(
-          'API Key Gemini non valida o scaduta. Verificala nelle Impostazioni Account.',
-          needsApiKey: true,
-        );
-      }
-
       if (response.statusCode != 200) {
         return AiAnalysisResult.failure(
-          'Risposta non valida dal servizio AI (HTTP ${response.statusCode}).',
+          'Servizio Coach AI temporaneamente non disponibile (HTTP ${response.statusCode}).',
         );
       }
 

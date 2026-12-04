@@ -486,10 +486,6 @@ class _TournamentHistoryScreenState extends State<TournamentHistoryScreen> {
                                     report: _reports[i],
                                     deckIcons: _resolveDeckIconsForReport(_reports[i]),
                                     matchingDeck: _resolveMatchingDeckForReport(_reports[i]),
-                                    onOpenAccountSettings: () => AccountModal.show(
-                                      context,
-                                      onStateChanged: () => _loadReports(showSpinner: false),
-                                    ),
                                     onEdit: () => _openEntryScreen(_reports[i]),
                                     onDelete: () => _deleteReport(_reports[i]),
                                   ),
@@ -1032,7 +1028,6 @@ class _CompactReportItem extends StatefulWidget {
   final TournamentReport report;
   final List<String> deckIcons;
   final DeckModel? matchingDeck;
-  final VoidCallback? onOpenAccountSettings;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -1041,7 +1036,6 @@ class _CompactReportItem extends StatefulWidget {
     required this.report,
     required this.deckIcons,
     this.matchingDeck,
-    this.onOpenAccountSettings,
     required this.onEdit,
     required this.onDelete,
   });
@@ -1282,7 +1276,6 @@ class _CompactReportItemState extends State<_CompactReportItem> {
                 TournamentAiCoachSection(
                   report: report,
                   matchingDeck: widget.matchingDeck,
-                  onOpenAccountSettings: widget.onOpenAccountSettings,
                 ),
                 const SizedBox(height: 6),
                 Row(

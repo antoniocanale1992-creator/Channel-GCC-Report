@@ -10,14 +10,12 @@ import '../theme/app_theme.dart';
 class TournamentAiCoachSection extends StatefulWidget {
   final TournamentReport report;
   final DeckModel? matchingDeck;
-  final VoidCallback? onOpenAccountSettings;
   final ValueChanged<TournamentReport>? onAdviceSaved;
 
   const TournamentAiCoachSection({
     super.key,
     required this.report,
     this.matchingDeck,
-    this.onOpenAccountSettings,
     this.onAdviceSaved,
   });
 
@@ -31,7 +29,6 @@ class _TournamentAiCoachSectionState extends State<TournamentAiCoachSection> {
   bool _isGenerating = false;
   bool _isSendingFollowUp = false;
   String? _statusMessage;
-  bool _needsApiKey = false;
   int _cooldownSeconds = 0;
   Timer? _cooldownTimer;
 
@@ -76,7 +73,6 @@ class _TournamentAiCoachSectionState extends State<TournamentAiCoachSection> {
     setState(() {
       _isGenerating = true;
       _statusMessage = null;
-      _needsApiKey = false;
     });
 
     final result = await TournamentCoachService.instance.generateAdvice(
@@ -89,7 +85,6 @@ class _TournamentAiCoachSectionState extends State<TournamentAiCoachSection> {
       _isGenerating = false;
       if (!result.success) {
         _statusMessage = result.errorMessage;
-        _needsApiKey = result.needsApiKey;
       }
     });
 
@@ -112,7 +107,6 @@ class _TournamentAiCoachSectionState extends State<TournamentAiCoachSection> {
     setState(() {
       _isSendingFollowUp = true;
       _statusMessage = null;
-      _needsApiKey = false;
     });
 
     final result = await TournamentCoachService.instance.askFollowUp(
@@ -128,7 +122,6 @@ class _TournamentAiCoachSectionState extends State<TournamentAiCoachSection> {
         _followUpController.clear();
       } else {
         _statusMessage = result.errorMessage;
-        _needsApiKey = result.needsApiKey;
       }
     });
 
@@ -322,7 +315,7 @@ class _TournamentAiCoachSectionState extends State<TournamentAiCoachSection> {
                 ),
               ],
 
-              // Eventuale avviso cooldown / 429 / API Key
+              // Eventuale avviso cooldown / 429
               if (_statusMessage != null && _statusMessage!.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Container(
@@ -348,23 +341,6 @@ class _TournamentAiCoachSectionState extends State<TournamentAiCoachSection> {
                           ),
                         ),
                       ),
-                      if (_needsApiKey && widget.onOpenAccountSettings != null)
-                        TextButton(
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          onPressed: widget.onOpenAccountSettings,
-                          child: Text(
-                            'Account',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.ultraBallGold,
-                            ),
-                          ),
-                        ),
                     ],
                   ),
                 ),

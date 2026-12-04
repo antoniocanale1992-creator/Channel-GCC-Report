@@ -86,6 +86,7 @@ void main() {
       final genCfg = reqJson['generationConfig'] as Map<String, dynamic>;
       expect(genCfg['maxOutputTokens'], 350);
       expect(genCfg['temperature'], 0.4);
+      expect(genCfg['thinkingConfig'], {'thinkingBudget': 0});
 
       return http.Response(
         jsonEncode({
@@ -107,8 +108,8 @@ void main() {
     coach.configureForTest(
       httpClient: mockClient,
       nowProvider: () => currentNow,
+      apiKeyOverride: 'TEST_MANAGED_GEMINI_KEY',
     );
-    await coach.savePersonalApiKey('AIzaTestFreeKey123');
 
     final report = sampleReport();
     await StorageService.instance.saveReport(report);
@@ -173,8 +174,10 @@ void main() {
     });
 
     final coach = TournamentCoachService.instance;
-    coach.configureForTest(httpClient: mockClient);
-    await coach.savePersonalApiKey('AIzaTestFreeKey429');
+    coach.configureForTest(
+      httpClient: mockClient,
+      apiKeyOverride: 'TEST_MANAGED_GEMINI_KEY_429',
+    );
 
     final res = await coach.generateAdvice(
       report: sampleReport(),
