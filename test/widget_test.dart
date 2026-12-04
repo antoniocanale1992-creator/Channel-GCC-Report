@@ -129,9 +129,24 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('3/3 rimaste oggi'), findsOneWidget);
+    expect(find.text('10 consigli rimasti oggi (0/10 usati)'), findsOneWidget);
     expect(find.text('Genera Consigli AI'), findsOneWidget);
-    expect(find.text('Chiedi un chiarimento sul mazzo...'), findsNothing);
+    expect(find.text('Chiedi un chiarimento sul mazzo...'), findsOneWidget);
+
+    // Simula utente con 3 analisi già effettuate oggi (passa subito a 7 rimaste su 10)
+    TournamentCoachService.instance.quotaNotifier.value = const AiQuotaStatus(
+      userUsed: 3,
+      userLimit: 10,
+      globalUsed: 3,
+      globalLimit: 250,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('7 consigli rimasti oggi (3/10 usati)'), findsOneWidget);
+    final followUpField = tester.widget<TextField>(find.byType(TextField));
+    expect(followUpField.enabled, true);
+    final sendBtn = tester.widget<IconButton>(find.byType(IconButton));
+    expect(sendBtn.onPressed, isNotNull);
 
     final reportWithAdvice = reportEmpty.copyWith(
       aiAdvice: '- **Criticità emerse**: Poche energie in early.\n- **Cambi lista OUT/IN**: -1 Switch +1 Crispín',
@@ -150,17 +165,21 @@ void main() {
     expect(find.text('Rigenera'), findsOneWidget);
     expect(find.text('Chiedi un chiarimento sul mazzo...'), findsOneWidget);
 
-    // Simula esaurimento quota giornaliera (3/3 usate)
+    // Simula esaurimento quota giornaliera (10/10 usate)
     TournamentCoachService.instance.quotaNotifier.value = const AiQuotaStatus(
-      userUsed: 3,
-      userLimit: 3,
-      globalUsed: 10,
-      globalLimit: 100,
+      userUsed: 10,
+      userLimit: 10,
+      globalUsed: 25,
+      globalLimit: 250,
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Limite gratuito giornaliero raggiunto'), findsOneWidget);
     expect(find.text('Limite raggiunto'), findsOneWidget);
+    final disabledField = tester.widget<TextField>(find.byType(TextField));
+    expect(disabledField.enabled, false);
+    final disabledSend = tester.widget<IconButton>(find.byType(IconButton));
+    expect(disabledSend.onPressed, isNull);
   });
 
   testWidgets('Verifica DeckIconsRow con 0, 1 e 2 miniature trasparenti',

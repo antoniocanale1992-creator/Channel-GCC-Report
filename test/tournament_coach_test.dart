@@ -75,7 +75,7 @@ void main() {
     expect(prompt, contains('Piano matchup'));
   });
 
-  test('Gemini 2.5 Flash config rigida, cooldown 15s, limite 3/giorno utente e persistenza aiAdvice', () async {
+  test('Gemini 2.5 Flash config rigida, cooldown 15s, limite 10/giorno utente (da 3 a 7 rimaste) e persistenza aiAdvice', () async {
     var currentNow = DateTime(2026, 12, 4, 10, 0, 0);
     int callCount = 0;
 
@@ -111,14 +111,29 @@ void main() {
       apiKeyOverride: 'TEST_MANAGED_GEMINI_KEY',
     );
 
+    expect(TournamentCoachService.dailyUserLimit, 10);
+    expect(TournamentCoachService.dailyGlobalLimit, 250);
+
+    // Simula utente che aveva già effettuato 3 chiamate oggi con il vecchio limite
+    final dateKey = coach.todayDateKey();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('channel_gcc_ai_user_usage_$dateKey', 3);
+    await prefs.setInt('channel_gcc_ai_global_usage_$dateKey', 3);
+    final initialStatus = await coach.refreshQuota();
+    expect(initialStatus.userUsed, 3);
+    expect(initialStatus.userLimit, 10);
+    expect(initialStatus.remainingUser, 7);
+    expect(initialStatus.isDailyLimitReached, false);
+
     final report = sampleReport();
     await StorageService.instance.saveReport(report);
 
-    // 1a chiamata -> successo & salvataggio aiAdvice
+    // 4a chiamata della giornata (1a in sessione) -> successo & passa a 4/10 (6 rimaste)
     final r1 = await coach.generateAdvice(report: report);
     expect(r1.success, true);
     expect(callCount, 1);
-    expect(coach.quotaNotifier.value.remainingUser, 2);
+    expect(coach.quotaNotifier.value.userUsed, 4);
+    expect(coach.quotaNotifier.value.remainingUser, 6);
     final savedReports = await StorageService.instance.getReports();
     expect(savedReports.first.aiAdvice, contains('Start lento #1'));
 
@@ -128,9 +143,9 @@ void main() {
     expect(rCooldown.success, false);
     expect(rCooldown.cooldownSeconds, greaterThan(0));
     expect(callCount, 1);
-    expect(coach.quotaNotifier.value.remainingUser, 2);
+    expect(coach.quotaNotifier.value.remainingUser, 6);
 
-    // 2a chiamata (follow-up) dopo 16s -> successo
+    // 5a chiamata della giornata (follow-up) dopo 16s -> successo (5/10, 5 rimaste)
     currentNow = currentNow.add(const Duration(seconds: 12));
     final r2 = await coach.askFollowUp(
       report: savedReports.first,
@@ -139,21 +154,24 @@ void main() {
     expect(r2.success, true);
     expect(r2.advice, contains('Chiarimento (Quanti Poffin gioco?)'));
     expect(callCount, 2);
-    expect(coach.quotaNotifier.value.remainingUser, 1);
+    expect(coach.quotaNotifier.value.userUsed, 5);
+    expect(coach.quotaNotifier.value.remainingUser, 5);
 
-    // 3a chiamata dopo altri 16s -> successo (raggiunto limite 3/3)
+    // Porta l'utente a 9/10 e verifica la 10a chiamata + blocco all'11a
+    await prefs.setInt('channel_gcc_ai_user_usage_$dateKey', 9);
     currentNow = currentNow.add(const Duration(seconds: 16));
-    final r3 = await coach.generateAdvice(report: savedReports.first);
-    expect(r3.success, true);
+    final rLast = await coach.generateAdvice(report: savedReports.first);
+    expect(rLast.success, true);
     expect(callCount, 3);
+    expect(coach.quotaNotifier.value.userUsed, 10);
     expect(coach.quotaNotifier.value.remainingUser, 0);
     expect(coach.quotaNotifier.value.isDailyLimitReached, true);
 
-    // 4a chiamata -> bloccata per limite giornaliero utente 3/giorno
+    // 11a chiamata -> bloccata per limite giornaliero utente 10/10
     currentNow = currentNow.add(const Duration(seconds: 20));
-    final r4 = await coach.generateAdvice(report: savedReports.first);
-    expect(r4.success, false);
-    expect(r4.errorMessage, contains('Limite gratuito giornaliero raggiunto'));
+    final rBlocked = await coach.generateAdvice(report: savedReports.first);
+    expect(rBlocked.success, false);
+    expect(rBlocked.errorMessage, contains('Limite gratuito giornaliero raggiunto'));
     expect(callCount, 3);
   });
 

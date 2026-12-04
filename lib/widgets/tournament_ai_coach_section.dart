@@ -238,7 +238,7 @@ class _TournamentAiCoachSectionState extends State<TournamentAiCoachSection> {
                         Text(
                           limitReached
                               ? 'Limite gratuito giornaliero raggiunto'
-                              : '${quota.remainingUser}/${quota.userLimit} rimaste oggi',
+                              : '${quota.remainingUser} consigli rimasti oggi (${quota.userUsed}/${quota.userLimit} usati)',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -306,7 +306,9 @@ class _TournamentAiCoachSectionState extends State<TournamentAiCoachSection> {
               if (limitReached) ...[
                 const SizedBox(height: 6),
                 Text(
-                  'Limite gratuito giornaliero raggiunto (${quota.userUsed}/${quota.userLimit} utente). Riprova domani.',
+                  quota.isGlobalLimitReached && !quota.isUserLimitReached
+                      ? 'Limite gratuito globale giornaliero raggiunto (${quota.globalUsed}/${quota.globalLimit}). Riprova domani.'
+                      : 'Limite gratuito giornaliero raggiunto (${quota.userUsed}/${quota.userLimit} usati oggi). Riprova domani.',
                   style: TextStyle(
                     fontSize: 11,
                     color: AppTheme.readableBadgeColor(AppTheme.lossRedLight),
@@ -346,7 +348,7 @@ class _TournamentAiCoachSectionState extends State<TournamentAiCoachSection> {
                 ),
               ],
 
-              // Riquadro testo dedicato ai Consigli Sintetici + mini-barra follow-up
+              // Riquadro testo dedicato ai Consigli Sintetici (se presenti)
               if (hasAdvice) ...[
                 const SizedBox(height: 8),
                 Container(
@@ -359,87 +361,87 @@ class _TournamentAiCoachSectionState extends State<TournamentAiCoachSection> {
                   ),
                   child: _buildFormattedAdvice(widget.report.aiAdvice),
                 ),
-                const SizedBox(height: 7),
-
-                // Mini-barra follow-up 1 riga
-                Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 34,
-                        child: TextField(
-                          controller: _followUpController,
-                          enabled: !isBusy && !limitReached,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) {
-                            if (!isBusy && !limitReached) {
-                              _handleFollowUp();
-                            }
-                          },
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.textPrimary,
-                          ),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            hintText: 'Chiedi un chiarimento sul mazzo...',
-                            hintStyle: TextStyle(
-                              fontSize: 11.5,
-                              color: AppTheme.textMuted,
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
-                            ),
-                            filled: true,
-                            fillColor: AppTheme.inputFill,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: AppTheme.darkBorder),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: AppTheme.darkBorder),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    SizedBox(
-                      width: 34,
-                      height: 34,
-                      child: IconButton.filled(
-                        style: IconButton.styleFrom(
-                          backgroundColor: limitReached
-                              ? AppTheme.darkBorder
-                              : AppTheme.ultraBallGold,
-                          foregroundColor: limitReached
-                              ? AppTheme.textMuted
-                              : AppTheme.onPrimary,
-                          padding: EdgeInsets.zero,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        tooltip: 'Invia chiarimento',
-                        onPressed:
-                            (isBusy || limitReached) ? null : _handleFollowUp,
-                        icon: _isSendingFollowUp
-                            ? SizedBox(
-                                width: 14,
-                                height: 14,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppTheme.onPrimary,
-                                ),
-                              )
-                            : const Icon(Icons.send_rounded, size: 16),
-                      ),
-                    ),
-                  ],
-                ),
               ],
+              const SizedBox(height: 7),
+
+              // Mini-barra follow-up 1 riga sempre accessibile finché usatiOggi < dailyUserLimit
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 34,
+                      child: TextField(
+                        controller: _followUpController,
+                        enabled: !isBusy && !limitReached,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) {
+                          if (!isBusy && !limitReached) {
+                            _handleFollowUp();
+                          }
+                        },
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.textPrimary,
+                        ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText: 'Chiedi un chiarimento sul mazzo...',
+                          hintStyle: TextStyle(
+                            fontSize: 11.5,
+                            color: AppTheme.textMuted,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          filled: true,
+                          fillColor: AppTheme.inputFill,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide(color: AppTheme.darkBorder),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide(color: AppTheme.darkBorder),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: IconButton.filled(
+                      style: IconButton.styleFrom(
+                        backgroundColor: limitReached
+                            ? AppTheme.darkBorder
+                            : AppTheme.ultraBallGold,
+                        foregroundColor: limitReached
+                            ? AppTheme.textMuted
+                            : AppTheme.onPrimary,
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      tooltip: 'Invia chiarimento',
+                      onPressed:
+                          (isBusy || limitReached) ? null : _handleFollowUp,
+                      icon: _isSendingFollowUp
+                          ? SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppTheme.onPrimary,
+                              ),
+                            )
+                          : const Icon(Icons.send_rounded, size: 16),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         );

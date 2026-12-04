@@ -2,6 +2,22 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function customUserAiLimit() {
+      return exists(/databases/$(database)/documents/config/ai_settings)
+          && get(/databases/$(database)/documents/config/ai_settings).data.dailyUserLimit is int
+          && get(/databases/$(database)/documents/config/ai_settings).data.dailyUserLimit > 0
+        ? get(/databases/$(database)/documents/config/ai_settings).data.dailyUserLimit
+        : 10;
+    }
+
+    function customGlobalAiLimit() {
+      return exists(/databases/$(database)/documents/config/ai_settings)
+          && get(/databases/$(database)/documents/config/ai_settings).data.dailyGlobalLimit is int
+          && get(/databases/$(database)/documents/config/ai_settings).data.dailyGlobalLimit > 0
+        ? get(/databases/$(database)/documents/config/ai_settings).data.dailyGlobalLimit
+        : 250;
+    }
+
     // Configurazione e Kill Switch globale:
     // Lettura consentita a tutti i client dell'app (anche prima dell'accesso utente).
     // Scrittura riservata agli amministratori o dalla console Firebase.
@@ -10,13 +26,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Eventuale configurazione AI condivisa di progetto (solo lettura per utenti autenticati)
+    // Configurazione AI opzionale (limiti custom e eventuale chiave fallback)
     match /config/ai_settings {
       allow read: if request.auth != null;
       allow write: if false;
     }
 
-    // Tetto massimo globale giornaliero analisi AI (100 analisi/giorno per protezione Free Tier)
+    // Tetto massimo globale giornaliero analisi AI (default 250 analisi/giorno)
     match /config/{docId} {
       allow read: if request.auth != null
         && docId.matches('ai_global_quota_[0-9]{4}-[0-9]{2}-[0-9]{2}');
@@ -24,13 +40,14 @@ service cloud.firestore {
         && docId.matches('ai_global_quota_[0-9]{4}-[0-9]{2}-[0-9]{2}')
         && request.resource.data.keys().hasOnly(['count', 'date', 'updatedAt'])
         && request.resource.data.count is int
-        && request.resource.data.count == 1;
+        && request.resource.data.count == 1
+        && request.resource.data.count <= customGlobalAiLimit();
       allow update: if request.auth != null
         && docId.matches('ai_global_quota_[0-9]{4}-[0-9]{2}-[0-9]{2}')
         && request.resource.data.keys().hasOnly(['count', 'date', 'updatedAt'])
         && request.resource.data.count is int
         && request.resource.data.count >= 1
-        && request.resource.data.count <= 100
+        && request.resource.data.count <= customGlobalAiLimit()
         && request.resource.data.count == resource.data.count + 1;
     }
 
@@ -52,14 +69,14 @@ service cloud.firestore {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
 
-      // Quota giornaliera AI per utente (max 3 analisi/giorno)
+      // Quota giornaliera AI per utente (default 10 analisi/giorno)
       match /ai_usage/{usageDate} {
         allow read: if request.auth != null && request.auth.uid == userId;
         allow create, update: if request.auth != null
           && request.auth.uid == userId
           && request.resource.data.count is int
           && request.resource.data.count >= 1
-          && request.resource.data.count <= 3;
+          && request.resource.data.count <= customUserAiLimit();
         allow delete: if request.auth != null && request.auth.uid == userId;
       }
     }

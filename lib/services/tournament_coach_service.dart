@@ -28,8 +28,8 @@ class AiQuotaStatus {
 
   int get remainingUser => (userLimit - userUsed).clamp(0, userLimit);
   int get remainingGlobal => (globalLimit - globalUsed).clamp(0, globalLimit);
-  bool get isUserLimitReached => remainingUser <= 0;
-  bool get isGlobalLimitReached => remainingGlobal <= 0;
+  bool get isUserLimitReached => userUsed >= userLimit;
+  bool get isGlobalLimitReached => globalUsed >= globalLimit;
   bool get isDailyLimitReached => isUserLimitReached || isGlobalLimitReached;
 }
 
@@ -69,17 +69,18 @@ class AiAnalysisResult {
 
 class _QuotaExceededException implements Exception {
   final String scope; // 'user' | 'global'
-  _QuotaExceededException(this.scope);
+  final int limit;
+  _QuotaExceededException(this.scope, this.limit);
 }
 
 /// Coach AI basato esclusivamente sul piano gratuito di Gemini 2.5 Flash
-/// con 3 livelli di protezione (3/giorno utente, 100/giorno globale, cooldown 15s + gestione 429).
+/// con 3 livelli di protezione (10/giorno utente, 250/giorno globale, cooldown 15s + gestione 429).
 class TournamentCoachService {
   static const String modelName = 'gemini-2.5-flash';
   static const int maxOutputTokens = 350;
   static const double temperature = 0.4;
-  static const int dailyUserLimit = 3;
-  static const int dailyGlobalLimit = 100;
+  static const int dailyUserLimit = 10;
+  static const int dailyGlobalLimit = 250;
   static const Duration cooldownDuration = Duration(seconds: 15);
 
   static const String _lastRequestPrefs = 'channel_gcc_ai_last_request_ms';
@@ -97,21 +98,33 @@ class TournamentCoachService {
 
   http.Client? _httpClientOverride;
   String? _apiKeyOverride;
+  int? _userLimitOverride;
+  int? _globalLimitOverride;
   DateTime? _lastRequestAt;
   DateTime Function() _nowProvider = DateTime.now;
   String? _cachedProjectApiKey;
+  int? _cachedDailyUserLimit;
+  int? _cachedDailyGlobalLimit;
+  DateTime? _lastSettingsFetchAt;
 
   @visibleForTesting
   void configureForTest({
     http.Client? httpClient,
     DateTime Function()? nowProvider,
     String? apiKeyOverride,
+    int? userLimitOverride,
+    int? globalLimitOverride,
   }) {
     _httpClientOverride = httpClient;
     _nowProvider = nowProvider ?? DateTime.now;
     _apiKeyOverride = apiKeyOverride;
+    _userLimitOverride = userLimitOverride;
+    _globalLimitOverride = globalLimitOverride;
     _lastRequestAt = null;
     _cachedProjectApiKey = null;
+    _cachedDailyUserLimit = null;
+    _cachedDailyGlobalLimit = null;
+    _lastSettingsFetchAt = null;
   }
 
   @visibleForTesting
@@ -119,13 +132,74 @@ class TournamentCoachService {
     _httpClientOverride = null;
     _nowProvider = DateTime.now;
     _apiKeyOverride = null;
+    _userLimitOverride = null;
+    _globalLimitOverride = null;
     _lastRequestAt = null;
     _cachedProjectApiKey = null;
+    _cachedDailyUserLimit = null;
+    _cachedDailyGlobalLimit = null;
+    _lastSettingsFetchAt = null;
     quotaNotifier.value = const AiQuotaStatus();
   }
 
   String todayDateKey([DateTime? date]) {
     return DateFormat('yyyy-MM-dd').format(date ?? _nowProvider());
+  }
+
+  /// Legge da Firestore `config/ai_settings` limiti opzionali (`dailyUserLimit`, `dailyGlobalLimit`)
+  /// ed eventuale chiave fallback (`apiKey`), con valori predefiniti 10 e 250.
+  Future<({int userLimit, int globalLimit})> _resolveLimits({
+    bool forceRefresh = false,
+  }) async {
+    int userLimit = _userLimitOverride ?? _cachedDailyUserLimit ?? dailyUserLimit;
+    int globalLimit =
+        _globalLimitOverride ?? _cachedDailyGlobalLimit ?? dailyGlobalLimit;
+
+    if (_userLimitOverride != null && _globalLimitOverride != null) {
+      return (userLimit: userLimit, globalLimit: globalLimit);
+    }
+
+    final shouldFetch = forceRefresh ||
+        _lastSettingsFetchAt == null ||
+        _nowProvider().difference(_lastSettingsFetchAt!) >
+            const Duration(minutes: 5);
+
+    if (_canUseFirestore && shouldFetch) {
+      try {
+        final doc = await FirebaseFirestore.instance
+            .collection('config')
+            .doc('ai_settings')
+            .get()
+            .timeout(const Duration(seconds: 4));
+        _lastSettingsFetchAt = _nowProvider();
+        final data = doc.data();
+        if (data != null) {
+          final remoteKey = (data['apiKey'] ?? data['gemini_api_key'] ?? '')
+              .toString()
+              .trim();
+          if (remoteKey.isNotEmpty) {
+            _cachedProjectApiKey = remoteKey;
+          }
+
+          final remoteUser = (data['dailyUserLimit'] as num?)?.toInt();
+          if (remoteUser != null && remoteUser > 0) {
+            _cachedDailyUserLimit = remoteUser;
+          }
+
+          final remoteGlobal = (data['dailyGlobalLimit'] as num?)?.toInt();
+          if (remoteGlobal != null && remoteGlobal > 0) {
+            _cachedDailyGlobalLimit = remoteGlobal;
+          }
+        }
+      } catch (e) {
+        debugPrint('Firestore ai_settings read skipped: $e');
+      }
+    }
+
+    userLimit = _userLimitOverride ?? _cachedDailyUserLimit ?? dailyUserLimit;
+    globalLimit =
+        _globalLimitOverride ?? _cachedDailyGlobalLimit ?? dailyGlobalLimit;
+    return (userLimit: userLimit, globalLimit: globalLimit);
   }
 
   /// Risolve la chiave API gestita dell'app:
@@ -144,26 +218,9 @@ class TournamentCoachService {
       return _cachedProjectApiKey;
     }
 
-    if (_canUseFirestore) {
-      try {
-        final doc = await FirebaseFirestore.instance
-            .collection('config')
-            .doc('ai_settings')
-            .get()
-            .timeout(const Duration(seconds: 4));
-        final data = doc.data();
-        if (data != null) {
-          final remoteKey = (data['apiKey'] ?? data['gemini_api_key'] ?? '')
-              .toString()
-              .trim();
-          if (remoteKey.isNotEmpty) {
-            _cachedProjectApiKey = remoteKey;
-            return remoteKey;
-          }
-        }
-      } catch (e) {
-        debugPrint('Firestore ai_settings read skipped: $e');
-      }
+    await _resolveLimits(forceRefresh: true);
+    if (_cachedProjectApiKey != null && _cachedProjectApiKey!.isNotEmpty) {
+      return _cachedProjectApiKey;
     }
 
     return null;
@@ -211,6 +268,7 @@ class TournamentCoachService {
   /// Aggiorna lo stato della quota giornaliera senza consumare analisi
   Future<AiQuotaStatus> refreshQuota() async {
     final dateKey = todayDateKey();
+    final limits = await _resolveLimits();
     int userUsed = 0;
     int globalUsed = 0;
 
@@ -253,27 +311,31 @@ class TournamentCoachService {
 
     final status = AiQuotaStatus(
       userUsed: userUsed,
-      userLimit: dailyUserLimit,
+      userLimit: limits.userLimit,
       globalUsed: globalUsed,
-      globalLimit: dailyGlobalLimit,
+      globalLimit: limits.globalLimit,
       cooldownRemainingSeconds: cooldown,
     );
     quotaNotifier.value = status;
     return status;
   }
 
-  /// Esegue l'incremento atomico delle quote (3/giorno utente + 100/giorno globale)
+  /// Esegue l'incremento atomico delle quote (10/giorno utente + 250/giorno globale o limiti da ai_settings)
   Future<AiQuotaStatus> _consumeQuotaAtomic() async {
     final dateKey = todayDateKey();
+    final limits = await _resolveLimits();
+    final userLimit = limits.userLimit;
+    final globalLimit = limits.globalLimit;
+
     final prefs = await SharedPreferences.getInstance();
     int localUser = prefs.getInt('$_localUserUsagePrefix$dateKey') ?? 0;
     int localGlobal = prefs.getInt('$_localGlobalUsagePrefix$dateKey') ?? 0;
 
-    if (localUser >= dailyUserLimit) {
-      throw _QuotaExceededException('user');
+    if (localUser >= userLimit) {
+      throw _QuotaExceededException('user', userLimit);
     }
-    if (localGlobal >= dailyGlobalLimit) {
-      throw _QuotaExceededException('global');
+    if (localGlobal >= globalLimit) {
+      throw _QuotaExceededException('global', globalLimit);
     }
 
     if (_canUseFirestore) {
@@ -297,11 +359,11 @@ class TournamentCoachService {
         final currentGlobalCount =
             (globalSnap.data()?['count'] as num?)?.toInt() ?? 0;
 
-        if (currentUserCount >= dailyUserLimit) {
-          throw _QuotaExceededException('user');
+        if (currentUserCount >= userLimit) {
+          throw _QuotaExceededException('user', userLimit);
         }
-        if (currentGlobalCount >= dailyGlobalLimit) {
-          throw _QuotaExceededException('global');
+        if (currentGlobalCount >= globalLimit) {
+          throw _QuotaExceededException('global', globalLimit);
         }
 
         final nextUser = currentUserCount + 1;
@@ -339,9 +401,9 @@ class TournamentCoachService {
 
     final status = AiQuotaStatus(
       userUsed: localUser,
-      userLimit: dailyUserLimit,
+      userLimit: userLimit,
       globalUsed: localGlobal,
-      globalLimit: dailyGlobalLimit,
+      globalLimit: globalLimit,
       cooldownRemainingSeconds: cooldownDuration.inSeconds,
     );
     quotaNotifier.value = status;
@@ -483,14 +545,14 @@ class TournamentCoachService {
       );
     }
 
-    // 3. Protezione Livelli 1 & 2: Quota utente (3/giorno) e globale (100/giorno)
+    // 3. Protezione Livelli 1 & 2: Quota utente (10/giorno) e globale (250/giorno)
     try {
       await _consumeQuotaAtomic();
     } on _QuotaExceededException catch (e) {
       await refreshQuota();
       final msg = e.scope == 'global'
           ? 'Limite gratuito giornaliero raggiunto (tetto globale app). Riprova domani!'
-          : 'Limite gratuito giornaliero raggiunto (3/3 analisi oggi). Riprova domani!';
+          : 'Limite gratuito giornaliero raggiunto (${e.limit}/${e.limit} analisi oggi). Riprova domani!';
       return AiAnalysisResult.failure(msg);
     } catch (e) {
       return AiAnalysisResult.failure(
